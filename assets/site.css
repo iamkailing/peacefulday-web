@@ -1517,3 +1517,12 @@ body { background: #F3F1EC; color: #2A2A27; font-family: "Anuphan", "Noto Sans T
 .pub .times .time .low-badge { position: absolute; top: -9px; right: -7px; z-index: 2; display: inline-flex; align-items: center; justify-content: center; min-height: 24px; padding: 2px 9px 1px; border-radius: 999px; background: #F5DA4A; color: #2A2A27; font-family: var(--f-text); font-size: .72rem; font-weight: 700; line-height: 1; white-space: nowrap; box-shadow: 0 2px 6px rgba(42,42,39,.18); border: 2px solid #fff; }
 .pub .times .time[aria-pressed="true"] .low-badge { border-color: #2A2A27; }
 .pub .times { padding-top: 6px; }
+/* ---- v44: phone hero sized by its content (no empty dark band), tubs sit lower ---- */
+@media (max-width: 700px) {
+  .pub .hero.hero--photo { min-height: 0; }
+  .pub .hero--post .hero-bg { inset: 0 0 auto 0; height: calc(112vw + 60px); }
+  .pub .hero--post .hero-bg img { object-position: 50% 78%; }
+  .pub .hero--post::after { inset: 0 0 auto 0; height: calc(112vw + 62px); background: linear-gradient(180deg, rgba(34,34,32,.25) 0%, rgba(34,34,32,0) 14%, rgba(34,34,32,0) 58%, rgba(42,42,39,.78) 82%, #2A2A27 100%); }
+  .pub .hero.hero--photo .wrap { padding-top: calc(86vw + 20px); padding-bottom: 28px; }
+}
+@media (max-width: 700px) { .pub .hero--post .hero-bg { height: calc(122vw + 60px); } .pub .hero--post::after { height: calc(122vw + 62px); } .pub .hero--post .hero-bg img { object-position: 50% 86%; } .pub .hero.hero--photo .wrap { padding-top: calc(100vw + 20px); } }
