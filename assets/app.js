@@ -294,7 +294,7 @@
     const a = Number(C.capacity) || 0, b = Number(C.capacity_weekend) || a;
     if (!a) return "";
     const per = a === b ? `${a}` : `${a}–${b}`, most = a === b ? `${a * 2}` : `${a * 2}–${b * 2}`;
-    return `<div class="calm-note"><span class="ico">${ICON.people}</span><div><h3>${P("ลดราคา แต่ยังรับคนเท่าเดิม", "Lower prices, same small groups")}</h3><p>${P(`เรายังรับรอบละ ${per} คนต่อชั่วโมงเหมือนเดิม ในสวนจะมีลูกค้าพร้อมกันไม่เกิน ${most} คน เพื่อให้ทุกคนได้พักแบบเป็นส่วนตัว`, `We still take only ${per} guests each hour, so there are never more than ${most} people on site at once. Your rest stays private.`)}</p></div></div>`;
+    return `<div class="calm-note"><span class="ico">${ICON.people}</span><div><h3>${P("จำกัดคนจริง เพื่อความสงบของคุณ", "Truly small groups, so you can rest")}</h3><p>${P(`เรารับเพียงรอบละ ${per} คนต่อชั่วโมง ในสวนจะมีลูกค้าพร้อมกันไม่เกิน ${most} คนทุกวัน ทุกคนจึงมีพื้นที่ของตัวเอง ได้พักอย่างสงบ ไม่แออัด`, `We take only ${per} guests each hour, never more than ${most} on site at once, every day. Everyone gets their own space to rest quietly, never crowded.`)}</p></div></div>`;
   };  // hero price: one line only; during the December deal show the normal price struck through
   const heroPrice = () => {
     const p = livePromos().find((x) => !x.line_only && !x.after);
