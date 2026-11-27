@@ -1533,3 +1533,5 @@ body { background: #F3F1EC; color: #2A2A27; font-family: "Anuphan", "Noto Sans T
 .pub .ritual-free { position: absolute; top: 14px; left: 14px; z-index: 3; display: inline-flex; align-items: center; gap: 6px; padding: 7px 14px 6px; border-radius: 999px; background: #F5DA4A; color: #2A2A27; font-family: var(--f-text); font-weight: 700; font-size: .9rem; line-height: 1.1; box-shadow: 0 4px 14px rgba(30,30,27,.25); transform: rotate(-3deg); }
 .pub .ritual-free::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: #C2412D; }
 .pub .ritual-free { position: static; display: flex; width: max-content; margin: 0 0 10px; transform: rotate(-2deg); }
+/* v49: step 1 gets the same top space as the other steps */
+.pub .book-main .step:first-child { padding-top: 25px !important; }
