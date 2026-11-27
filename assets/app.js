@@ -252,10 +252,44 @@
   const R = { view: "home", flash: "", flashErr: "", busy: false, recovery: !!window.__pfdRecovery, custRecovery: !!window.__pfdCustRecovery };
   let C = null; // shop settings from the database
   // the 2-person promotion: each pair pays pair_price, anyone left over pays the normal price (same rule as the database)
-  const pairOn = () => Number(C.pair_price) > 0;
-  const priceFor = (n) => (pairOn() ? Math.floor(n / 2) * Number(C.pair_price) + (n % 2) * Number(C.price) : n * Number(C.price));
-  const priceLine = (n) => (pairOn() && n >= 2 ? `${P("โปร 2 คน", "2-person deal")} ${baht(C.pair_price)}${Math.floor(n / 2) > 1 ? ` × ${Math.floor(n / 2)}` : ""}${n % 2 ? ` + ${baht(C.price)}` : ""}` : `${baht(C.price)} × ${n}`);
-  const promoText = () => P(`โปร 2 คน ${baht(C.pair_price)} (ปกติ ${baht(C.price * 2)})`, `Two people for ${baht(C.pair_price)} (usually ${baht(C.price * 2)})`);
+  // promotions (C.promos) set the prices by the day and start time of the chosen session; the last matching one wins,
+  // line_only ones are shown but never priced online (same rule as _rate_at in the database)
+  const PROMOS = () => (C && Array.isArray(C.promos) ? C.promos : []);
+  const rateAt = (day, hm) => {
+    let hit = null;
+    if (day) for (const p of PROMOS()) if (!p.line_only && day >= p.from && day <= p.to && (!p.after || (hm || "") >= p.after)) hit = p;
+    return hit ? { price: Number(hit.price), pair: Number(hit.pair_price) || 0, promo: hit } : { price: Number(C.price), pair: Number(C.pair_price) || 0, promo: null };
+  };
+  const livePromos = () => PROMOS().filter((p) => p.to >= today());
+  const promoDates = (p) => `${df(loc(), { day: "numeric", month: "short" }).format(noon(p.from))} – ${df(loc(), { day: "numeric", month: "short" }).format(noon(p.to))}`;
+  const pairOn = (day, hm) => rateAt(day, hm).pair > 0;
+  const priceFor = (n, day, hm) => { const r = rateAt(day, hm); return r.pair > 0 ? Math.floor(n / 2) * r.pair + (n % 2) * r.price : n * r.price; };
+  const priceLine = (n, day, hm) => {
+    const r = rateAt(day, hm), tag = r.promo ? `${esc(P(r.promo.th, r.promo.en))} · ` : "";
+    return tag + (r.pair > 0 && n >= 2 ? `${P("โปร 2 คน", "2-person deal")} ${baht(r.pair)}${Math.floor(n / 2) > 1 ? ` × ${Math.floor(n / 2)}` : ""}${n % 2 ? ` + ${baht(r.price)}` : ""}` : `${baht(r.price)} × ${n}`);
+  };
+  // one card per running promotion for the price section
+  const promoTile = (p) => `<article class="price-tile price-tile--promo">
+      <p class="promo-tag">${esc(P(p.th, p.en))}</p>
+      <p class="price-amount">${baht(p.price)}<small>${P("/คน", "/person")}</small></p>
+      <p class="price-was"><s>${baht(C.price)}</s></p>
+      <p class="price-sub">${esc(promoDates(p))}${p.after ? ` · ${P(`รอบ ${p.after} เป็นต้นไป`, `sessions from ${p.after}`)}` : ""}${Number(p.pair_price) > 0 ? ` · ${P(`มา 2 คน ${baht(p.pair_price)}`, `2 people ${baht(p.pair_price)}`)}` : ""}</p>
+      ${p.line_only ? `<p class="price-sub">${esc(P(p.note_th || "", p.note_en || ""))}</p><p class="promo-line">${P("จองผ่าน LINE เท่านั้น", "Book on LINE only")}${C.line ? ` · ${esc(C.line)}` : ""}</p>` : `<p class="promo-line">${P("ราคานี้คิดให้อัตโนมัติเมื่อเลือกวันและเวลาตามโปร", "Applied automatically when you pick a matching day and time")}</p>`}
+    </article>`;
+  // announcement strip shown on every public page while a promotion is running or coming up
+  const promoBar = () => {
+    const ps = livePromos(); if (!ps.length) return "";
+    const month = df(loc(), { month: "long" }).format(noon(ps[0].from));
+    const items = ps.map((p) => `<span class="pb-item">${esc(P(p.th, p.en))} <b>${baht(p.price)}</b></span>`).join("");
+    return `<aside class="promo-bar" aria-label="${P("ประกาศโปรโมชัน", "Promotion")}"><div class="wrap"><span class="pb-label">${P("ประกาศ", "News")}</span><span class="pb-title">${P(`โปรเดือน${month}`, `${month} promotion`)} · ${esc(promoDates(ps[0]))}</span>${items}<a class="pb-link" href="#price" data-go="home#price">${P("ดูรายละเอียด", "Details")} →</a></div></aside>`;
+  };
+  // even with lower prices the number of guests stays the same
+  const calmNote = () => {
+    const a = Number(C.capacity) || 0, b = Number(C.capacity_weekend) || a;
+    if (!a) return "";
+    const per = a === b ? `${a}` : `${a}–${b}`, most = a === b ? `${a * 2}` : `${a * 2}–${b * 2}`;
+    return `<div class="calm-note"><span class="ico">${ICON.people}</span><div><h3>${P("ลดราคา แต่ยังรับคนเท่าเดิม", "Lower prices, same small groups")}</h3><p>${P(`เรายังรับรอบละ ${per} คนต่อชั่วโมงเหมือนเดิม ในสวนจะมีลูกค้าพร้อมกันไม่เกิน ${most} คน เพื่อให้ทุกคนได้พักแบบเป็นส่วนตัว`, `We still take only ${per} guests each hour, so there are never more than ${most} people on site at once. Your rest stays private.`)}</p></div></div>`;
+  };  const promoText = () => P(`โปร 2 คน ${baht(C.pair_price)} (ปกติ ${baht(C.price * 2)})`, `Two people for ${baht(C.pair_price)} (usually ${baht(C.price * 2)})`);
   const endHM = (hm) => { const [h, m] = hm.split(":").map(Number), t = h * 60 + m + Number(C.duration || 120); return String(Math.floor(t / 60) % 24).padStart(2, "0") + ":" + String(t % 60).padStart(2, "0"); };
   // gallery: [file, small width, Thai caption, English caption, Thai alt, English alt]; the first one runs full width
   const GALLERY = [
@@ -314,7 +348,7 @@
     // the team's device handed to a customer: no menus or links out, only the "ทีมงาน" hold-to-return control
     if (opts.bare) return `<div class="pub pfd-home is-bare">
 <header class="site-header"><div class="wrap"><span class="brand">${LOGO}<span>Peaceful Day</span></span><div class="header-actions"><a class="lang" href="#" data-lang>${P("English", "ภาษาไทย")}</a></div></div></header>
-<main id="main">${main}</main>
+${promoBar()}<main id="main">${main}</main>
 <footer class="ho-foot"><div class="wrap"><button class="ho-exit" type="button" data-hoexit aria-label="ทีมงาน: กดค้าง 2 วินาทีเพื่อกลับหน้าจองคิว"><span>ทีมงาน</span></button></div></footer></div>`;
     const nav =[["home#experience", P("บรรยากาศ", "Our space")], ["book", P("ราคาและจอง", "Prices & booking")], ["home#first", P("มาครั้งแรก", "First visit")], ["home#visit", P("การเดินทาง", "Getting here")], ["my", P("การจองของฉัน", "My bookings")]];
     return `<div class="pub pfd-home${opts.paybar ? " has-paybar" : ""}">
@@ -329,7 +363,7 @@
   </div></div>
   <nav class="mobile-nav" id="mobile-nav" aria-label="${P("เมนู", "Menu")}"><ul>${nav.map(([v, l]) => `<li><a href="#${v}" data-go="${v}">${l}</a></li>`).join("")}<li><a href="#" data-lang>${P("English", "ภาษาไทย")}</a></li></ul></nav>
 </header>
-<main id="main">${main}</main>
+${promoBar()}<main id="main">${main}</main>
 <footer class="site-footer"><div class="wrap">
   <div class="foot-grid">
     <p class="foot-brand">${P('แช่เย็น อบร้อน <span class="nw">แล้วพักในสวน</span>', "Cold plunge, warm sauna, a quiet garden.")}</p>
@@ -350,7 +384,7 @@
     <p class="eyebrow"><span></span>Ice Bath + Sauna · ${P("สุขุมวิท 62", "Sukhumvit 62")}</p>
     <h1 id="hero-title">${P('<span class="line">วันนี้</span><span class="line">แค่มาพักก็พอ</span>', '<span class="line">A little time</span><span class="line">to unwind.</span>')}</h1>
     <p class="lede">${P("แช่น้ำเย็น อบซาวน่า แล้วนั่งพักในสวนที่สุขุมวิท 62 ไม่เคยลองมาก่อนก็มาได้ ค่อย ๆ เริ่มในแบบที่สบายกับตัวเอง", "Ice baths, a warm sauna and a garden to unwind in on Sukhumvit 62. First time? You're welcome to take it at your own pace.")}</p>
-    <p class="hero-price"><strong>${baht(C.price)}</strong>${P(`ต่อคน ใช้บริการได้ ${C.duration / 60} ชั่วโมง`, `per person, ${C.duration / 60} hours`)}</p>${pairOn() ? `<p class="hero-promo">${promoText()}</p>` : ""}
+    <p class="hero-price"><strong>${baht(C.price)}</strong>${P(`ต่อคน ใช้บริการได้ ${C.duration / 60} ชั่วโมง`, `per person, ${C.duration / 60} hours`)}</p>${pairOn() ? `<p class="hero-promo">${promoText()}</p>` : ""}${livePromos().filter((p) => !p.line_only && !p.after).slice(0, 1).map((p) => `<p class="hero-promo hero-promo--deal"><a href="#price" data-go="home#price">${esc(P(p.th, p.en))} ${esc(promoDates(p))} · ${baht(p.price)}${P("/คน", "/person")}${Number(p.pair_price) > 0 ? ` · ${P("2 คน", "2 people")} ${baht(p.pair_price)}` : ""}</a></p>`).join("")}
     <div class="hero-cta"><a class="btn btn--primary" href="#book" data-go="book">${P("ดูรอบว่างและจอง", "See times and book")}</a><a class="btn" href="#first" data-go="home#first">${P("เตรียมตัวก่อนมา", "First time here?")}</a></div>
     <p class="hero-hours">${ICON.clock}<span>${esc(hoursLine())}</span></p>
   </div>
@@ -387,6 +421,7 @@
     <article class="price-tile"><h3>${P("1 คน", "1 person")}</h3><p class="price-amount">${baht(C.price)}</p><p class="price-sub">${P("ต่อคน", "per person")}</p></article>
     ${pairOn() ? `<article class="price-tile price-tile--deal"><h3>${P("มา 2 คน", "2 people")}</h3><p class="price-amount">${baht(C.pair_price)}</p><p class="price-sub">${P(`ปกติ ${baht(C.price * 2)} · ใช้ราคาโปรได้ทุกคู่ในกลุ่ม`, `instead of ${baht(C.price * 2)}, for every pair in your group`)}</p></article>` : ""}
   </div>
+  ${livePromos().length ? `<h3 class="promo-head">${P("โปรโมชัน", "Promotions")}</h3><div class="prices prices--promo">${livePromos().map(promoTile).join("")}</div>${calmNote()}` : ""}
   <p class="price-cta"><a class="btn btn--primary" href="#book" data-go="book">${P("ดูรอบว่างและจอง", "See times and book")}</a></p>
 </div></section>
 
@@ -515,7 +550,8 @@
     if (BK.people < 1) BK.people = 1;
     const endOf = (hm) => { const [h, m] = hm.split(":").map(Number); const t = h * 60 + m + Number(C.duration); return String(Math.floor(t / 60) % 24).padStart(2, "0") + ":" + String(t % 60).padStart(2, "0"); };
     const slotNote = (s) => (s.remaining <= 0 ? P("เต็ม", "Full") : s.remaining <= 3 ? P(`เหลือ ${s.remaining} ที่`, `${s.remaining} left`) : P("ว่าง", "Open"));
-    const total = priceFor(BK.people);
+    const rate = rateAt(BK.day, BK.hm);
+    const total = priceFor(BK.people, BK.day, BK.hm);
     const fe = BK.fieldErr;
     const field = (k, label, input) => `<div class="field${fe[k] ? " has-error" : ""}"><label for="f-${k}">${label}</label>${input}${fe[k] ? `<span class="err">${esc(fe[k])}</span>` : ""}</div>`;
     const main = `
@@ -531,14 +567,14 @@
         <p class="hint hint--top">${P(`ใช้บริการได้ ${C.duration / 60} ชั่วโมงนับจากเวลาที่เลือก`, `You can stay ${C.duration / 60} hours from your start time.`)}</p>
         ${!BK.day ? `<p class="state">${P("ช่วงนี้รอบเต็มหมดแล้ว โทรหาเราได้เลย", "Every session is booked up right now. Please call us.")}</p>` :
           !slots.some((s) => s.ok) ? `<p class="state">${P("วันนี้เต็มแล้ว ลองวันอื่น", "That day is full. Try another day.")}</p>` :
-          `<div class="times" role="group">${slots.map((s) => `<button type="button" class="time" data-hm="${s.hm}" aria-pressed="${s.hm === BK.hm}"${s.ok ? "" : " disabled"}><b>${s.hm}</b>${s.remaining <= 0 ? `<span>${P("เต็ม", "Full")}</span>` : `<span class="until">${P("ถึง " + endOf(s.hm), "until " + endOf(s.hm))}</span>${s.remaining <= 3 ? `<span class="low">${slotNote(s)}</span>` : ""}`}</button>`).join("")}</div>`}
+          `<div class="times" role="group">${slots.map((s) => `<button type="button" class="time" data-hm="${s.hm}" aria-pressed="${s.hm === BK.hm}"${s.ok ? "" : " disabled"}><b>${s.hm}</b>${s.remaining <= 0 ? `<span>${P("เต็ม", "Full")}</span>` : `<span class="until">${P("ถึง " + endOf(s.hm), "until " + endOf(s.hm))}</span>${s.remaining <= 3 ? `<span class="low">${slotNote(s)}</span>` : ""}${(() => { const r = rateAt(BK.day, s.hm); return r.promo ? `<span class="promo-price"><s>${baht(C.price)}</s> <em>${baht(r.price)}</em></span>` : ""; })()}`}</button>`).join("")}</div>`}
       </div>
       <div class="step"><div class="step-title"><span class="num" aria-hidden="true"></span><h2>${P("จำนวนผู้ใช้บริการ", "How many people?")}</h2></div>
         <div class="stepper" role="group" aria-label="${P("จำนวนคน", "Number of people")}">
           <button type="button" class="stepper-btn" data-pp="-1" aria-label="${P("ลดจำนวนคน", "Fewer people")}"${BK.people <= 1 ? " disabled" : ""}>−</button>
           <output class="stepper-val" aria-live="polite"><b>${BK.people}</b> ${P("คน", BK.people > 1 ? "people" : "person")}</output>
           <button type="button" class="stepper-btn" data-pp="1" aria-label="${P("เพิ่มจำนวนคน", "More people")}"${BK.people >= maxPeople ? " disabled" : ""}>+</button>
-          <span class="stepper-price">${baht(total)}${pairOn() && BK.people >= 2 ? ` <small>${P("ราคาโปร 2 คน", "2-person deal")}</small>` : ""}</span>
+          <span class="stepper-price">${baht(total)}${rate.promo ? ` <small>${esc(P(rate.promo.th, rate.promo.en))}</small>` : rate.pair > 0 && BK.people >= 2 ? ` <small>${P("ราคาโปร 2 คน", "2-person deal")}</small>` : ""}</span>
         </div>
         <p class="hint">${pick && pick.remaining < (Number(C.max_group) || 8) ? P(`รอบ ${BK.hm} รับได้อีก ${pick.remaining} คน`, `The ${BK.hm} session has room for ${pick.remaining} more.`) : pairOn() ? P(`มา 2 คนจ่าย ${baht(C.pair_price)} มากกว่า ${C.max_group} คนหรืออยากเหมารอบ โทรหาเรา`, `Two people pay ${baht(C.pair_price)}. More than ${C.max_group}, or a private session? Call us.`) : P(`มากกว่า ${C.max_group} คนหรืออยากเหมารอบ โทรหาเรา`, `More than ${C.max_group}, or a private session? Call us.`)}</p>
       </div>
@@ -560,7 +596,7 @@
         <div><dt>${P("จำนวน", "People")}</dt><dd>${BK.people} ${P("คน", "")}</dd></div>
         <div><dt>${P("วัน", "Day")}</dt><dd>${BK.day ? esc(dLong(BK.day)) : "–"}</dd></div>
         <div><dt>${P("เวลา", "Time")}</dt><dd>${BK.hm || "–"}</dd></div>
-        <div><dt>${P("ราคา", "Price")}</dt><dd>${priceLine(BK.people)}</dd></div>
+        <div><dt>${P("ราคา", "Price")}</dt><dd>${priceLine(BK.people, BK.day, BK.hm)}</dd></div>
       </dl>
       <div class="sum-total"><span>${P("ยอดที่ต้องโอน", "To pay")}</span><b>${baht(total)}</b></div>
       <button class="btn btn--primary btn--block submit-desktop" type="submit"${R.busy ? " disabled" : ""}>${P("จองและไปหน้าชำระเงิน", "Book and pay")}</button>
@@ -1485,7 +1521,7 @@
       <div class="q-sug" id="qn-sug" aria-live="polite"></div>
       <p class="q-label">การชำระเงิน</p><div class="q-pts">${types}</div>
       ${N.pt === "package" ? `<div class="field" style="max-width:320px;margin-top:10px"><label for="qn-pkg">ชื่อแพ็กเกจ</label><input type="text" id="qn-pkg" list="qn-pkgs" maxlength="60" value="${esc(N.pkg)}" placeholder="เช่น Happy Duo"><datalist id="qn-pkgs">${PKGS.map((p) => `<option value="${p}">`).join("")}</datalist></div>` : ""}
-      <p class="muted small" style="margin-top:8px">${N.pt === "venue" ? `ยอดที่ต้องเก็บหน้าร้าน ${baht(priceFor(N.people))}` : N.pt === "online" ? `บันทึกว่าจ่ายแล้ว ${baht(priceFor(N.people))}` : N.pt === "package" ? "ใช้สิทธิ์คูปอง ไม่เก็บเงินเพิ่ม ถ้าต้องเก็บส่วนต่าง ใส่ไว้ในหมายเหตุ" : "ไม่เก็บเงิน"}</p>
+      <p class="muted small" style="margin-top:8px">${N.pt === "venue" ? `ยอดที่ต้องเก็บหน้าร้าน ${baht(priceFor(N.people, N.day, N.hm))}` : N.pt === "online" ? `บันทึกว่าจ่ายแล้ว ${baht(priceFor(N.people, N.day, N.hm))}` : N.pt === "package" ? "ใช้สิทธิ์คูปอง ไม่เก็บเงินเพิ่ม ถ้าต้องเก็บส่วนต่าง ใส่ไว้ในหมายเหตุ" : "ไม่เก็บเงิน"}</p>
       <div class="field" style="margin-top:10px"><label for="qn-note">หมายเหตุทีมงาน</label><input type="text" id="qn-note" maxlength="300" value="${esc(N.note)}"></div>
       ${ME.role !== "staff" ? `<label class="check" style="margin-top:8px"><input type="checkbox" id="qn-over"${N.over ? " checked" : ""}> อนุญาตเกินความจุ</label>` : ""}
       <p style="margin-top:14px"><button class="btn btn--primary" type="submit">บันทึกคิว</button></p></form>`;

@@ -36,6 +36,16 @@ insert into settings (id, data) values (1, jsonb_build_object(
 -- add settings that came later to a database created before them (keeps any value already set)
 update settings set data = jsonb_build_object('pair_price', 1100) || data where id = 1 and not data ? 'pair_price';
 update settings set data = jsonb_build_object('slip_auto', true) || data where id = 1 and not data ? 'slip_auto';
+-- promotions by the day and start time of the session the customer picks (not the day they book).
+-- Later rows win when several match. line_only rows are shown on the site but never priced online (book on LINE).
+-- Bookings for days outside every promotion keep the normal price / pair_price above.
+update settings set data = jsonb_build_object('promos', jsonb_build_array(
+  jsonb_build_object('id','dec','th','โปรธันวา','en','December deal','from','2026-12-01','to','2026-12-31','price',490,'pair_price',900),
+  jsonb_build_object('id','dec_eve','th','รอบ 17:00 เป็นต้นไป','en','From 5 pm','from','2026-12-01','to','2026-12-31','after','17:00','price',390,'pair_price',780),
+  jsonb_build_object('id','run','th','วิ่งแลก Ice Bath','en','Run for an ice bath','from','2026-12-01','to','2026-12-31','price',245,'line_only',true,
+    'note_th','วิ่ง 5 กม. แล้วโชว์ผลวิ่งของวันนั้นในแอป (Strava, Garmin, Apple Watch) · วันพุธ 09:00–12:00 รอบละ 8 คน · จองผ่าน LINE เท่านั้น',
+    'note_en','Run 5 km and show that day''s run in your app (Strava, Garmin, Apple Watch) · Wednesdays 09:00–12:00, 8 per session · book on LINE only')
+)) || data where id = 1 and not data ? 'promos';
 update settings set data = jsonb_build_object('hold_min', 15, 'promptpay', '', 'bank_name', '', 'bank_account', '', 'bank_holder', '') || data where id = 1 and not data ? 'hold_min';
 -- online bookings are paid before the visit now, not at the shop
 update settings set data = data || '{"pay_mode":"transfer"}'::jsonb where id = 1 and data->>'pay_mode' = 'venue';
@@ -363,6 +373,24 @@ create or replace function _total(n int) returns int language sql stable set sea
               else n * (c->>'price')::int end
   from (select _cfg() as c) x $$;
 
+-- the per-person and 2-person price for a session on p_day starting at p_hm: the last matching promotion, else the normal prices
+create or replace function _rate_at(p_day date, p_hm text) returns jsonb language sql stable set search_path = public as $$
+  select coalesce(
+    (select e from jsonb_array_elements(coalesce(x.c->'promos', '[]'::jsonb)) with ordinality t(e, i)
+      where not coalesce((e->>'line_only')::boolean, false)
+        and p_day between (e->>'from')::date and (e->>'to')::date
+        and (coalesce(e->>'after', '') = '' or coalesce(p_hm, '') >= e->>'after')
+      order by i desc limit 1),
+    jsonb_build_object('price', x.c->'price', 'pair_price', x.c->'pair_price'))
+  from (select _cfg() as c) x $$;
+
+-- what a group pays for a session on p_day at p_hm (same pairing rule as _total, with that session's prices)
+create or replace function _total_at(n int, p_day date, p_hm text) returns int language sql stable set search_path = public as $$
+  select case when coalesce((r->>'pair_price')::int, 0) > 0
+              then (n / 2) * (r->>'pair_price')::int + (n % 2) * (r->>'price')::int
+              else n * (r->>'price')::int end
+  from (select _rate_at(p_day, p_hm) as r) x $$;
+
 create or replace function public_config() returns jsonb language sql stable security definer set search_path = public as $$
   select _cfg() || jsonb_build_object('now', now(), 'today', (_now_bkk())::date) $$;
 
@@ -420,7 +448,7 @@ begin
 
   insert into bookings (ref, day, hm, people, name, phone, email, note, total, channel, consent, user_id, pay, hold_until)
   values (_ref(), v_day, v_hm, v_people, v_name, v_phone, v_email, left(coalesce(p->>'note', ''), 500),
-          _total(v_people), 'web', coalesce((p->>'consent')::boolean, false), auth.uid(),
+          _total_at(v_people, v_day, v_hm), 'web', coalesce((p->>'consent')::boolean, false), auth.uid(),
           -- until the shop has filled in where to transfer, bookings stay pay-at-the-shop so none are released by mistake
           case when coalesce(c->>'promptpay', '') <> '' or coalesce(c->>'bank_account', '') <> '' then 'await' else 'due' end,
           case when coalesce(c->>'promptpay', '') <> '' or coalesce(c->>'bank_account', '') <> '' then now() + make_interval(mins => greatest(coalesce((c->>'hold_min')::int, 15), 5)) end)
@@ -724,7 +752,7 @@ begin
   if s.capacity - s.used < v_people and not v_over then raise exception 'slot_full'; end if;
   insert into bookings (ref, day, hm, people, name, phone, email, note, staff_note, total, channel, pay, method, package, paid_at)
   values (_ref(), v_day, v_hm, v_people, v_name, v_phone, lower(btrim(coalesce(p->>'email', ''))), '', left(coalesce(p->>'note', ''), 1000),
-          case v_type when 'venue' then _total(v_people) when 'online' then _total(v_people) else 0 end, v_channel,
+          case v_type when 'venue' then _total_at(v_people, v_day, v_hm) when 'online' then _total_at(v_people, v_day, v_hm) else 0 end, v_channel,
           case v_type when 'venue' then 'due' when 'free' then 'none' else 'paid' end,
           case v_type when 'online' then 'transfer' when 'package' then 'package' else '' end,
           case when v_type = 'package' then v_pkg else '' end,
