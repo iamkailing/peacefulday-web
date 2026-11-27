@@ -274,14 +274,12 @@
       <p class="price-amount">${baht(p.price)}<small>${P("/คน", "/person")}</small></p>
       <p class="price-was"><s>${baht(C.price)}</s></p>
       <p class="price-sub">${esc(promoDates(p))}${p.after ? ` · ${P(`รอบ ${p.after} เป็นต้นไป`, `sessions from ${p.after}`)}` : ""}${Number(p.pair_price) > 0 ? ` · ${P(`มา 2 คน ${baht(p.pair_price)}`, `2 people ${baht(p.pair_price)}`)}` : ""}</p>
-      ${p.line_only ? `<p class="price-sub">${esc(P(p.note_th || "", p.note_en || ""))}</p><p class="promo-line">${P("จองผ่าน LINE เท่านั้น", "Book on LINE only")}${C.line ? ` · ${esc(C.line)}` : ""}</p>` : `<p class="promo-line">${P("ราคานี้คิดให้อัตโนมัติเมื่อเลือกวันและเวลาตามโปร", "Applied automatically when you pick a matching day and time")}</p>`}
+      ${p.line_only ? `<p class="price-sub">${esc(P(p.note_th || "", p.note_en || ""))}</p><div class="promo-btns"><a class="btn btn--primary" href="${LINE_URL()}" target="_blank" rel="noopener">${P("จองทาง LINE", "Book on LINE")}</a><a class="btn" href="tel:${esc((C.phone || "").replace(/\D/g, ""))}">${P("โทรจอง", "Call")} ${esc(C.phone || "")}</a></div>` : `<p class="promo-line">${P("ราคาโปรขึ้นให้อัตโนมัติเมื่อเลือกวันและเวลาตามโปร", "Applied automatically when you pick a matching day and time")}</p><div class="promo-btns"><a class="btn btn--primary" href="#book" data-go="book" data-pre="${promoPre(p)}">${P("จองโปรนี้ เลือกรอบ", "Book this deal")} →</a></div>`}
     </article>`;
   // announcement strip shown on every public page while a promotion is running or coming up
   const promoBar = () => {
-    const ps = livePromos(); if (!ps.length) return "";
-    const month = df(loc(), { month: "long" }).format(noon(ps[0].from));
-    const items = ps.map((p) => `<span class="pb-item">${esc(P(p.th, p.en))} <b>${baht(p.price)}</b></span>`).join("");
-    return `<aside class="promo-bar" aria-label="${P("ประกาศโปรโมชัน", "Promotion")}"><div class="wrap"><span class="pb-label">${P("ประกาศ", "News")}</span><span class="pb-title">${P(`โปรเดือน${month}`, `${month} promotion`)} · ${esc(promoDates(ps[0]))}</span>${items}<a class="pb-link" href="#price" data-go="home#price">${P("ดูรายละเอียด", "Details")} →</a></div></aside>`;
+    if (!livePromos().length) return "";
+    return `<aside class="promo-bar" aria-label="${P("ประกาศโปรโมชัน", "Promotion")}"><div class="wrap"><a class="pb-link" href="#promo" data-go="home#promo"><span class="pb-ico">${ICON.snow}</span><span class="pb-title">${P("โปรโมชันรับลมหนาว เดือน ธ.ค.", "Cool-season deals all December")}</span><span class="pb-free">${P("ไกด์ดูแลฟรีตลอดทั้งเดือน", "Free guide all month")}</span><span class="pb-go">${P("ดูโปรโมชัน", "See deals")} →</span></a></div></aside>`;
   };
   // even with lower prices the number of guests stays the same
   const calmNote = () => {
@@ -289,15 +287,41 @@
     if (!a) return "";
     const per = a === b ? `${a}` : `${a}–${b}`, most = a === b ? `${a * 2}` : `${a * 2}–${b * 2}`;
     return `<div class="calm-note"><span class="ico">${ICON.people}</span><div><h3>${P("ลดราคา แต่ยังรับคนเท่าเดิม", "Lower prices, same small groups")}</h3><p>${P(`เรายังรับรอบละ ${per} คนต่อชั่วโมงเหมือนเดิม ในสวนจะมีลูกค้าพร้อมกันไม่เกิน ${most} คน เพื่อให้ทุกคนได้พักแบบเป็นส่วนตัว`, `We still take only ${per} guests each hour, so there are never more than ${most} people on site at once. Your rest stays private.`)}</p></div></div>`;
-  };  const promoText = () => P(`โปร 2 คน ${baht(C.pair_price)} (ปกติ ${baht(C.price * 2)})`, `Two people for ${baht(C.pair_price)} (usually ${baht(C.price * 2)})`);
+  };  // hero price: one line only; during the December deal show the normal price struck through
+  const heroPrice = () => {
+    const p = livePromos().find((x) => !x.line_only && !x.after);
+    return p
+      ? `<p class="hero-price hero-price--deal"><s>${baht(C.price)}</s><strong>${baht(p.price)}</strong><span>${P(`ต่อคน · โปร ${esc(promoDates(p))}`, `per person · ${esc(promoDates(p))}`)}</span></p>`
+      : `<p class="hero-price"><strong>${baht(C.price)}</strong><span>${P(`ต่อคน ใช้บริการได้ ${C.duration / 60} ชั่วโมง`, `per person, ${C.duration / 60} hours`)}</span></p>`;
+  };
+  // the December ad images (same artwork as the ads); shown only while promotions are set
+  // open the booking page on the first promotion day (and time, for the evening deal)
+  const promoPre = (p, hm) => { p = p || livePromos().find((x) => !x.line_only); if (!p) return ""; return (p.from > today() ? p.from : today()) + "|" + (hm || p.after || ""); };
+  // festive layer (string lights + slow snow) while the December deals run
+  const FEST = (light) => (livePromos().length ? `<div class="garland${light ? " garland--light" : ""}" aria-hidden="true"></div><div class="snow" aria-hidden="true"></div>` : "");
+  const LINE_URL = () => "https://line.me/R/ti/p/" + encodeURIComponent((C && C.line) || "@peacefulday");
+  const PROMO_ADS = [
+    ["promo-490.jpg", "โปรโมชันท้าลมหนาวเดือนธันวาคม ราคา 490 บาท ใช้ได้ทุกวัน จากปกติ 590 บาท", "December promotion: 490 baht every day, usually 590"],
+    ["promo-pair900.jpg", "มาคู่ 2 ท่าน 900 บาท จากปกติ 1,180 บาท เฉพาะเดือนธันวาคม", "Come as two for 900 baht, usually 1,180, December only"],
+    ["promo-390.jpg", "ลดอีก มาหลัง 17:00 เหลือ 390 บาท", "After 5 pm only 390 baht", 0, "17:00"],
+    ["promo-run245.jpg", "โปรวิ่งท้าลมหนาว วิ่ง 5 กม. แลก Ice Bath 245 บาท ทุกวันพุธ 09:00–12:00 จองผ่าน LINE", "Run 5 km for a 245 baht ice bath, Wednesdays 09:00–12:00, book on LINE", 1],
+  ];
+  const promoText = () => P(`โปร 2 คน ${baht(C.pair_price)} (ปกติ ${baht(C.price * 2)})`, `Two people for ${baht(C.pair_price)} (usually ${baht(C.price * 2)})`);
   const endHM = (hm) => { const [h, m] = hm.split(":").map(Number), t = h * 60 + m + Number(C.duration || 120); return String(Math.floor(t / 60) % 24).padStart(2, "0") + ":" + String(t % 60).padStart(2, "0"); };
   // gallery: [file, small width, Thai caption, English caption, Thai alt, English alt]; the first one runs full width
   const GALLERY = [
-    ["night", 800, "ยามค่ำ", "At night", "อ่างไม้ใส่น้ำแข็งใต้ร่มลายเหลืองและไฟประดับยามค่ำ", "Ice-filled wooden tubs under yellow-striped umbrellas and string lights at night"],
-    ["sauna", 640, "Sauna", "Sauna", "ห้องซาวน่าไม้ประตูกระจก มีเก้าอี้ผ้าใบลายเหลืองข้างใน", "The wooden sauna with a glass door and yellow-striped deck chairs inside"],
-    ["garden", 640, "สวน", "Garden", "สนามหญ้าและทางเดินในสวนใต้ร่มลายเหลือง", "The lawn and stepping stones under a yellow-striped umbrella"],
+    ["night-pair", 800, "ยามค่ำ", "At night", "อ่างไม้ใส่น้ำแข็งสองอ่างใต้ร่มลายเหลืองและไฟประดับยามค่ำ", "Two ice-filled wooden tubs under a yellow-striped umbrella and string lights at night", 1],
+    ["breath-class", 800, "คลาสหายใจและสมาธิ", "Breathing and meditation", "ห้องสว่างพื้นไม้ มีคนนอนพักบนเสื่อโยคะระหว่างคลาสหายใจ", "A bright wooden-floored room with people resting on yoga mats during a breathing class", 1],
+    ["sauna-house", 640, "Sauna", "Sauna", "ห้องซาวน่าไม้ในสวน มีหมวกซาวน่าสีขาวแขวนอยู่ด้านหน้า", "The wooden garden sauna with white sauna hats hanging outside"],
+    ["garden-lawn", 640, "สวน", "Garden", "สนามหญ้า ทางเดินหิน และเก้าอี้หวายใต้ต้นไม้ในสวน", "The lawn, stepping stones and rattan chairs under the trees in the garden"],
     ["garden-path", 640, "ทางเดินในสวน", "Garden path", "ทางเดินหินบนสนามหญ้าในสวน", "Stepping stones across the lawn in the garden"],
     ["lounge", 640, "ห้องนั่งเล่น", "Lounge", "ห้องนั่งเล่นในร้าน มีโคมไม้ไผ่และโซฟาหนัง", "The indoor lounge with bamboo lamps and a leather sofa"],
+  ];
+  // short Google reviews, quoted as written (also shown on peacefuldayth.com)
+  const REVIEWS = [
+    "The atmosphere is really nice, also the staffs are so friendly. Feeling like you come to friend's house",
+    "My first ice bath experience was amazing. The staff were friendly, and the place was clean and welcoming.",
+    "Very nice calm place. There are several ice bath and good sauna warm enough. The place is very peaceful and feels natural.",
   ];
   const BK = { people: 2, day: "", hm: "", name: "", phone: "", email: "", note: "", agree: false, health: false, err: "", fieldErr: {} };
   let ME = null; // signed-in staff member
@@ -351,7 +375,7 @@
 ${promoBar()}<main id="main">${main}</main>
 <footer class="ho-foot"><div class="wrap"><button class="ho-exit" type="button" data-hoexit aria-label="ทีมงาน: กดค้าง 2 วินาทีเพื่อกลับหน้าจองคิว"><span>ทีมงาน</span></button></div></footer></div>`;
     const nav =[["home#experience", P("บรรยากาศ", "Our space")], ["book", P("ราคาและจอง", "Prices & booking")], ["home#first", P("มาครั้งแรก", "First visit")], ["home#visit", P("การเดินทาง", "Getting here")], ["my", P("การจองของฉัน", "My bookings")]];
-    return `<div class="pub pfd-home${opts.paybar ? " has-paybar" : ""}">
+    return `<div class="pub pfd-home${opts.paybar ? " has-paybar" : ""}${livePromos().length ? " is-festive" : ""}">
 <a class="skip" href="#main">${P("ข้ามไปเนื้อหา", "Skip to content")}</a>
 <header class="site-header"><div class="wrap">
   <a class="brand" href="#home" data-go="home" aria-label="Peaceful Day">${LOGO}<span>Peaceful Day</span></a>
@@ -364,9 +388,9 @@ ${promoBar()}<main id="main">${main}</main>
   <nav class="mobile-nav" id="mobile-nav" aria-label="${P("เมนู", "Menu")}"><ul>${nav.map(([v, l]) => `<li><a href="#${v}" data-go="${v}">${l}</a></li>`).join("")}<li><a href="#" data-lang>${P("English", "ภาษาไทย")}</a></li></ul></nav>
 </header>
 ${promoBar()}<main id="main">${main}</main>
-<footer class="site-footer"><div class="wrap">
+<footer class="site-footer section--fest">${FEST()}<div class="wrap">
   <div class="foot-grid">
-    <p class="foot-brand">${P('แช่เย็น อบร้อน <span class="nw">แล้วพักในสวน</span>', "Cold plunge, warm sauna, a quiet garden.")}</p>
+    <div class="foot-hero"><img src="assets/img/logo-160.png" alt="" width="64" height="54"><p class="foot-brand">${P('แช่เย็น อบร้อน <em class="nw">แล้วพักในสวน</em>', "Cold plunge, warm sauna, <em>a quiet garden.</em>")}</p><div class="foot-cta"><a class="hbtn hbtn--main" href="#book" data-go="book"><span>${P("จองรอบ", "Book a session")}</span><span class="hbtn-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></a><a class="hbtn hbtn--ghost" href="${LINE_URL()}" target="_blank" rel="noopener">LINE ${esc(C.line || "@peacefulday")}</a><a class="hbtn hbtn--ghost" href="tel:${esc((C.phone || "").replace(/\D/g, ""))}">${P("โทร", "Call")} ${esc(C.phone || "")}</a></div></div>
     <div class="foot-col"><h2>${P("ที่ตั้งและเวลาเปิด", "Visit us")}</h2><p>${esc(P(C.address_th, C.address_en))}</p><p>${esc(hoursLine())}</p><p><a href="${esc(safeUrl(C.map_url))}" target="_blank" rel="noopener">${P("เปิดในแผนที่", "Open in Maps")}</a></p></div>
     <div class="foot-col"><h2>${P("ติดต่อ", "Contact")}</h2><p>${P("โทร", "Call")} <a href="tel:${esc((C.phone || "").replace(/\D/g, ""))}">${esc(C.phone)}</a></p>${C.line ? `<p>LINE ${esc(C.line)}</p>` : ""}</div>
     <div class="foot-col"><h2>${P("การจอง", "Bookings")}</h2><ul><li><a href="#book" data-go="book">${P("จองรอบ", "Book a session")}</a></li><li><a href="#my" data-go="my">${P("ดูหรือแก้ไขการจอง", "View or change a booking")}</a></li><li><a href="#terms" data-go="terms">${P("เงื่อนไขการจอง", "Booking terms")}</a></li><li><a href="#privacy" data-go="privacy">${P("นโยบายความเป็นส่วนตัว", "Privacy policy")}</a></li><li><a href="#admin" data-go="admin">${P("สำหรับทีมงาน", "Staff")}</a></li></ul></div>
@@ -379,30 +403,37 @@ ${promoBar()}<main id="main">${main}</main>
   async function viewHome() {
     const faq = faqItems();
     return pubLayout(`
-<section class="hero" aria-labelledby="hero-title"><div class="wrap">
+<section class="hero hero--photo hero--post" aria-labelledby="hero-title"><picture class="hero-bg"><img src="${IMG("hero-cold.jpg")}" width="941" height="1672" alt="${P("อ่างไม้ใส่น้ำแข็งกับเป็ดยางสีเหลือง ท่ามกลางต้นไม้ในสวนของ Peaceful Day", "Ice-filled wooden tubs with yellow rubber ducks among the plants in the Peaceful Day garden")}" fetchpriority="high"></picture>${FEST()}<div class="wrap">
   <div class="hero-copy">
-    <p class="eyebrow"><span></span>Ice Bath + Sauna · ${P("สุขุมวิท 62", "Sukhumvit 62")}</p>
-    <h1 id="hero-title">${P('<span class="line">วันนี้</span><span class="line">แค่มาพักก็พอ</span>', '<span class="line">A little time</span><span class="line">to unwind.</span>')}</h1>
+    <p class="post-lbl">Cold, your way · ${P("สุขุมวิท 62", "Sukhumvit 62")}</p>
+    <h1 id="hero-title" class="post-title"><span class="en">Come rest<i>.</i></span><span class="th">${P('วันนี้ <em>แค่มาพัก</em>ก็พอ', 'A little time <em>to unwind</em>')}</span></h1>
     <p class="lede">${P("แช่น้ำเย็น อบซาวน่า แล้วนั่งพักในสวนที่สุขุมวิท 62 ไม่เคยลองมาก่อนก็มาได้ ค่อย ๆ เริ่มในแบบที่สบายกับตัวเอง", "Ice baths, a warm sauna and a garden to unwind in on Sukhumvit 62. First time? You're welcome to take it at your own pace.")}</p>
-    <p class="hero-price"><strong>${baht(C.price)}</strong>${P(`ต่อคน ใช้บริการได้ ${C.duration / 60} ชั่วโมง`, `per person, ${C.duration / 60} hours`)}</p>${pairOn() ? `<p class="hero-promo">${promoText()}</p>` : ""}${livePromos().filter((p) => !p.line_only && !p.after).slice(0, 1).map((p) => `<p class="hero-promo hero-promo--deal"><a href="#price" data-go="home#price">${esc(P(p.th, p.en))} ${esc(promoDates(p))} · ${baht(p.price)}${P("/คน", "/person")}${Number(p.pair_price) > 0 ? ` · ${P("2 คน", "2 people")} ${baht(p.pair_price)}` : ""}</a></p>`).join("")}
-    <div class="hero-cta"><a class="btn btn--primary" href="#book" data-go="book">${P("ดูรอบว่างและจอง", "See times and book")}</a><a class="btn" href="#first" data-go="home#first">${P("เตรียมตัวก่อนมา", "First time here?")}</a></div>
+    ${heroPrice()}
+    <div class="hero-cta"><a class="hbtn hbtn--main" href="#book" data-go="book"><span>${P("ดูรอบว่างและจอง", "See times and book")}</span><span class="hbtn-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></a><a class="hbtn hbtn--ghost" href="#first" data-go="home#first">${P("เตรียมตัวก่อนมา", "First time here?")}</a></div>
     <p class="hero-hours">${ICON.clock}<span>${esc(hoursLine())}</span></p>
+    <a class="hero-rating" href="${esc(safeUrl(C.map_url))}" target="_blank" rel="noopener"><b>4.97</b><span class="stars" aria-hidden="true">★★★★★</span><span>${P("จากรีวิว Google กว่า 1,500 รีวิว", "from 1,500+ Google reviews")}</span></a>
   </div>
-  <div class="hero-media"><div class="pebble"><img src="${IMG("hero-sky.jpg")}" srcset="${IMG("hero-sky-800.jpg")} 800w, ${IMG("hero-sky.jpg")} 941w" sizes="(min-width: 900px) 46vw, 92vw" width="941" height="1672" alt="${P("อ่างไม้ใส่น้ำแข็งกับเป็ดยางสีเหลือง ใต้ร่มลายเหลืองในสวนของ Peaceful Day", "Ice-filled wooden tubs with yellow rubber ducks under a yellow-striped umbrella in the Peaceful Day garden")}" fetchpriority="high"></div></div>
 </div></section>
 
 <section class="section" id="included" aria-labelledby="inc-title"><div class="wrap">
-  <div class="section-head"><h2 id="inc-title">${P(`${C.duration / 60} ชั่วโมง ใช้ได้ทั้งสามมุม`, `${C.duration / 60} hours, all three spaces`)}</h2></div>
-  <ul class="why">
-    <li><span class="ico">${ICON.snow}</span><div><h3>Ice Bath</h3><p>${P("แช่น้ำเย็นในสวน เริ่มทีละนิดตามที่ไหว มีทีมงานอธิบายวิธีก่อนเริ่ม", "Ice baths in the garden, with guidance from the team before you start. Take short dips at your own pace.")}</p></div></li>
-    <li><span class="ico">${ICON.flame}</span><div><h3>Sauna</h3><p>${P("อบซาวน่าสลับกับแช่น้ำเย็นได้ภายในเวลาของรอบ", "Enjoy the sauna between cold dips during your session.")}</p></div></li>
-    <li><span class="ico">${ICON.leaf}</span><div><h3>${P("มุมพักในสวน", "Garden")}</h3><p>${P(`นั่งพักในสวนหลังแช่ รับรอบละไม่เกิน ${C.capacity} คน (เสาร์-อาทิตย์และวันหยุดนักขัตฯ ${C.capacity_weekend || C.capacity} คน)`, `Take a break in the garden afterwards. Each session welcomes up to ${C.capacity} people (${C.capacity_weekend || C.capacity} on weekends and public holidays).`)}</p></div></li>
-  </ul>
+  <div class="section-head"><p class="kicker">Cold · Warm · Calm</p><h2 id="inc-title">${P(`${C.duration / 60} ชั่วโมง ครบทั้ง<em class="hl">เย็น อุ่น และสงบ</em>`, `${C.duration / 60} hours: <em class="hl">cold, warm and calm</em>`)}</h2><p class="lede">${P("ทุกรอบได้ใช้ครบทั้งสามอย่าง ในสวนเดียวกัน", "Every visit includes all three, in one garden.")}</p></div>
+  <div class="rituals">
+    <article class="ritual"><img src="${IMG("ritual-ice.jpg")}" alt="${P("น้ำแข็งบดในอ่างไม้กับเป็ดยางสีเหลือง", "Crushed ice in a wooden tub with yellow rubber ducks")}" loading="lazy" width="700" height="875"><div class="ritual-body"><span class="ritual-no">01</span><h3>Ice Bath</h3><p>${P("อ่างน้ำแข็งบด 5 อ่าง ประมาณ 2–5°C ไม่ชอบเย็นจัด มีอ่างน้ำเย็น 15–20°C ให้เลือก ไม่ต้องฝืน", "Five crushed-ice tubs at about 2–5°C. Not a fan of very cold? Choose a cool tub at 15–20°C, no need to push yourself.")}</p></div></article>
+    <article class="ritual"><img src="${IMG("ritual-sauna-garden.jpg")}" alt="${P("ห้องซาวน่าไม้ในสวน ข้างร่มลายเหลือง มีหมวกซาวน่าแขวนอยู่ด้านหน้า", "The wooden garden sauna beside a yellow-striped umbrella, with sauna hats hanging outside")}" loading="lazy" width="900" height="750"><div class="ritual-body"><span class="ritual-no">02</span><h3>Sauna</h3><p>${P("ซาวน่าไม้แบบแห้ง ประมาณ 70°C อยู่ห่างจากอ่างแค่ไม่กี่ก้าว", "A dry wooden sauna at about 70°C, a few steps from the ice.")}</p></div></article>
+    <article class="ritual"><img src="${IMG("ritual-breath.jpg")}" alt="${P("ห้องนอนพักบนเสื่อโยคะ", "Resting on mats in the quiet room")}" loading="lazy" width="700" height="932"><div class="ritual-body"><span class="ritual-no">03</span><h3>${P("หายใจและพัก", "Breathe and rest")}</h3><p>${P("ทีมงานนำหายใจ 5–10 นาทีก่อนลงอ่างทุกครั้ง แล้วนั่งพักในสวนได้ตามสบาย", "Five to ten minutes of guided breathing before every ice bath, then time to rest in the garden.")}</p></div></article>
+  </div>
+  <ul class="amenities">${[P("ผ้าเช็ดตัว", "Towels"), P("ล็อกเกอร์", "Lockers"), P("ห้องอาบน้ำ", "Showers"), P("ห้องเปลี่ยนชุด", "Changing rooms")].map((x) => `<li>${ICON.ok}<span>${x}</span></li>`).join("")}<li class="amen-note">${P("แค่เตรียมชุดว่ายน้ำหรือชุดที่เปียกได้มา", "Just bring swimwear or comfy clothes")}</li></ul>
+  ${calmNote()}
+</div></section>
+
+<section class="section section--quiet section--fest" id="reviews" aria-labelledby="rev-title">${FEST()}<div class="wrap">
+  <div class="rev-score"><p class="rev-big">4.97</p><div><p class="stars" aria-hidden="true">★★★★★</p><h2 id="rev-title">${P("ลูกค้าให้คะแนนเฉลี่ย 4.97 จาก 5", "Guests rate us 4.97 out of 5")}</h2><p class="muted">${P("จากรีวิว Google กว่า 1,500 รีวิว", "from more than 1,500 Google reviews")} · <a href="${esc(safeUrl(C.map_url))}" target="_blank" rel="noopener">${P("อ่านรีวิวทั้งหมด", "Read all reviews")} ↗</a></p></div></div>
+  <div class="rev-list">${REVIEWS.map((r) => `<blockquote class="rev"><p>${esc(r)}</p><footer><span class="stars" aria-hidden="true">★★★★★</span> ${P("รีวิวจาก Google", "Google review")}</footer></blockquote>`).join("")}</div>
 </div></section>
 
 <section class="section section--tint" id="experience" aria-labelledby="exp-title"><div class="wrap">
-  <div class="section-head"><h2 id="exp-title">${P('อ่างน้ำเย็น <span class="nw">ซาวน่า</span> และสวน', "Cold tubs, sauna and garden")}</h2></div>
-  <div class="trio trio--gallery">${GALLERY.map(([f, w, th, en, ath, aen], i) => `<figure${i === 0 ? ' class="wide"' : ""}><img src="${IMG(f + ".jpg")}" srcset="${IMG(f + "-" + w + ".jpg")} ${w}w, ${IMG(f + ".jpg")} ${i === 0 ? 1448 : 1000}w" sizes="${i === 0 ? "92vw" : "(min-width: 980px) 23vw, (min-width: 560px) 46vw, 92vw"}" alt="${P(ath, aen)}" loading="lazy"><figcaption>${P(th, en)}</figcaption></figure>`).join("")}</div>
+  <div class="section-head"><h2 id="exp-title">${P('อ่างน้ำเย็น <span class="nw">ซาวน่า</span> <em class="hl">และสวน</em>', 'Cold tubs, sauna <em class="hl">and garden</em>')}</h2></div>
+  <div class="trio trio--gallery">${GALLERY.map(([f, w, th, en, ath, aen, tall]) => `<figure${tall ? ' class="tall"' : ""}><img src="${IMG(f + ".jpg")}" srcset="${IMG(f + "-" + w + ".jpg")} ${w}w, ${IMG(f + ".jpg")} ${tall ? 941 : 1000}w" sizes="(min-width: 980px) 23vw, 46vw" alt="${P(ath, aen)}" loading="lazy"><figcaption>${P(th, en)}</figcaption></figure>`).join("")}</div>
 </div></section>
 
 <section class="section" id="first" aria-labelledby="first-title"><div class="wrap">
@@ -421,8 +452,22 @@ ${promoBar()}<main id="main">${main}</main>
     <article class="price-tile"><h3>${P("1 คน", "1 person")}</h3><p class="price-amount">${baht(C.price)}</p><p class="price-sub">${P("ต่อคน", "per person")}</p></article>
     ${pairOn() ? `<article class="price-tile price-tile--deal"><h3>${P("มา 2 คน", "2 people")}</h3><p class="price-amount">${baht(C.pair_price)}</p><p class="price-sub">${P(`ปกติ ${baht(C.price * 2)} · ใช้ราคาโปรได้ทุกคู่ในกลุ่ม`, `instead of ${baht(C.price * 2)}, for every pair in your group`)}</p></article>` : ""}
   </div>
-  ${livePromos().length ? `<h3 class="promo-head">${P("โปรโมชัน", "Promotions")}</h3><div class="prices prices--promo">${livePromos().map(promoTile).join("")}</div>${calmNote()}` : ""}
+  ${livePromos().length ? `<div class="promo-zone" id="promo"><div class="garland garland--light" aria-hidden="true"></div><p class="post-lbl post-lbl--dark">December · ${P("โปรโมชันรับลมหนาว", "Cool-season deals")}</p><h3 class="promo-head">${P('โปรโมชันรับลมหนาว <em class="hl">เดือนธันวาคม</em>', '<em class="hl">December</em> deals')}</h3><p class="promo-free">${ICON.ok}<span>${P("<b>ไกด์ดูแลฟรีตลอดทั้งเดือน</b> ทีมงานนำหายใจและอยู่ข้าง ๆ ทุกครั้งที่ลงอ่าง ทุกโปร", "<b>Free guide all month</b>: the team leads your breathing and stays beside you at every dip, with every deal")}</span></p><div class="promo-ads">${PROMO_ADS.map(([f, th, en, line, hm]) => `<figure>${line ? `<a href="${LINE_URL()}" target="_blank" rel="noopener">` : `<a href="#book" data-go="book" data-pre="${promoPre(null, hm)}">`}<img src="${IMG(f)}" width="720" height="900" alt="${P(th, en)}" loading="lazy"><span class="ad-cta">${line ? P("จองทาง LINE", "Book on LINE") : P("จองเลย", "Book now")} →</span></a></figure>`).join("")}</div><div class="prices prices--promo">${livePromos().map(promoTile).join("")}</div></div>` : ""}
   <p class="price-cta"><a class="btn btn--primary" href="#book" data-go="book">${P("ดูรอบว่างและจอง", "See times and book")}</a></p>
+</div></section>
+
+<section class="section hire" id="hire" aria-labelledby="hire-title"><div class="wrap hire-grid">
+  <div class="hire-media"><img src="${IMG("hire.jpg")}" alt="${P("สวนของ Peaceful Day มีอ่างน้ำแข็งและร่มลายเหลือง", "The Peaceful Day garden with ice tubs and striped umbrellas")}" loading="lazy" width="1400" height="788"></div>
+  <div class="hire-copy">
+    <p class="kicker">${P("เหมาสวน", "Private hire")}</p>
+    <h2 id="hire-title">${P('เหมาสวน<em class="hl">สำหรับกลุ่มของคุณ</em>', 'The garden, <em class="hl">just for your group</em>')}</h2>
+    <p>${P("วันเกิด กิจกรรมทีม งานแบรนด์ หรือวันพักกับเพื่อน ได้ใช้ทั้งสวน อ่างน้ำแข็ง 5 อ่าง และซาวน่า เราช่วยวางกิจกรรมให้เหมาะกับกลุ่ม", "Birthdays, team days, brand events or a slow day with friends. The whole garden, five ice tubs and the sauna are yours, and we help plan the day.")}</p>
+    <dl class="hire-prices">
+      <div><dt>${P("ครึ่งวัน 4 ชั่วโมง", "Half day, 4 hours")}</dt><dd><b>${baht(20000)}</b> ${P("วันธรรมดา", "weekdays")}<br><b>${baht(30000)}</b> ${P("เสาร์-อาทิตย์และวันหยุด", "weekends & holidays")}</dd></div>
+      <div><dt>${P("เต็มวัน", "Full day")}</dt><dd><b>${baht(40000)}</b> ${P("วันธรรมดา", "weekdays")}<br><b>${baht(60000)}</b> ${P("วันหยุดนักขัตฯ", "public holidays")}</dd></div>
+    </dl>
+    <a class="btn btn--primary" href="${LINE_URL()}" target="_blank" rel="noopener">${P("คุยรายละเอียดทาง LINE", "Plan it on LINE")}</a>
+  </div>
 </div></section>
 
 <section class="section" id="faq" aria-labelledby="faq-title"><div class="wrap">
@@ -438,8 +483,8 @@ ${promoBar()}<main id="main">${main}</main>
     <li><span class="ico">${ICON.clock}</span><div><h3>${P("เวลาเปิด", "Hours")}</h3><p>${esc(hoursLine())}</p></div></li>
   </ul>
   <div class="loc-actions"><a class="btn btn--primary" href="${esc(safeUrl(C.map_url))}" target="_blank" rel="noopener">${ICON.pin}${P("เปิดในแผนที่", "Open in Maps")}</a><a class="btn" href="tel:${esc((C.phone || "").replace(/\D/g, ""))}">${P("โทร", "Call")} ${esc(C.phone)}</a></div></div>
-  <div class="map"><div class="map-placeholder"><img src="${IMG("map-sketch.svg")}" alt=""><a class="btn" href="${esc(safeUrl(C.map_url))}" target="_blank" rel="noopener">${P("เปิด Google Maps", "Open Google Maps")}</a></div></div>
-</div></section>`, { paybar: true, after: `<div class="paybar paybar--home"><div class="tot"><small>${P("ต่อคน ต่อรอบ", "per person")}</small><b>${baht(C.price)}</b></div><a class="btn btn--primary" href="#book" data-go="book">${P("ดูรอบว่าง", "See times")}</a></div>` });
+  <div class="map map--live"><iframe src="https://www.google.com/maps?q=13.6947584,100.5993346&z=17&output=embed" title="${P("แผนที่ร้าน Peaceful Day", "Map to Peaceful Day")}" loading="lazy" referrerpolicy="no-referrer-when-downgrade" allowfullscreen></iframe><a class="btn btn--primary map-open" href="${esc(safeUrl(C.map_url))}" target="_blank" rel="noopener">${ICON.pin}${P("เปิดใน Google Maps", "Open in Google Maps")}</a></div>
+</div></section>`, { paybar: true, after: `<div class="paybar paybar--home paybar--glass">${(() => { const p = livePromos().find((x) => !x.line_only && !x.after); return `<div class="tot"><small>${p ? P("โปร ธ.ค. · ต่อคน", "December · per person") : P("ต่อคน · 2 ชั่วโมง", "per person · 2 hours")}</small><b>${p ? `<s>${baht(C.price)}</s>` : ""}${baht(p ? p.price : C.price)}</b></div><a class="hbtn hbtn--main" href="#book" data-go="book"${p ? ` data-pre="${promoPre(p)}"` : ""}><span>${P("ดูรอบว่าง", "See times")}</span><span class="hbtn-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></a>`; })()}</div>` });
   }
   function faqItems() {
     return [
@@ -596,15 +641,15 @@ ${promoBar()}<main id="main">${main}</main>
         <div><dt>${P("จำนวน", "People")}</dt><dd>${BK.people} ${P("คน", "")}</dd></div>
         <div><dt>${P("วัน", "Day")}</dt><dd>${BK.day ? esc(dLong(BK.day)) : "–"}</dd></div>
         <div><dt>${P("เวลา", "Time")}</dt><dd>${BK.hm || "–"}</dd></div>
-        <div><dt>${P("ราคา", "Price")}</dt><dd>${priceLine(BK.people, BK.day, BK.hm)}</dd></div>
+        <div><dt>${P("ราคา", "Price")}</dt><dd>${rate.promo ? `<s class="was">${baht(BK.people * Number(C.price))}</s> ` : ""}${priceLine(BK.people, BK.day, BK.hm)}</dd></div>
       </dl>
-      <div class="sum-total"><span>${P("ยอดที่ต้องโอน", "To pay")}</span><b>${baht(total)}</b></div>
+      <div class="sum-total"><span>${P("ยอดที่ต้องโอน", "To pay")}${rate.promo ? `<small class="sum-promo">${esc(P(rate.promo.th, rate.promo.en))}</small>` : ""}</span><b>${rate.promo ? `<s class="was">${baht(BK.people * Number(C.price))}</s>` : ""}${baht(total)}</b></div>
       <button class="btn btn--primary btn--block submit-desktop" type="submit"${R.busy ? " disabled" : ""}>${P("จองและไปหน้าชำระเงิน", "Book and pay")}</button>
       <p class="paynote">${ICON.info}<span>${P(`ขั้นต่อไปจะได้ QR พร้อมเพย์ โอนแล้วแนบสลิปภายใน ${C.hold_min || 15} นาที ระบบกันที่ไว้ให้ระหว่างนี้`, `Next you'll get a PromptPay QR. Pay and attach the slip within ${C.hold_min || 15} minutes; we hold your places meanwhile.`)}</span></p>
     </div></aside>
   </form>
 </div></section>`;
-    return pubLayout(main, { paybar: true, after: `<div class="paybar"><div class="tot"><small>${BK.people} ${P("คน", "people")}${BK.hm ? " · " + BK.hm : ""}</small><b>${baht(total)}</b></div><button class="btn btn--primary" type="submit" form="book"${R.busy ? " disabled" : ""}>${P("จองและชำระเงิน", "Book and pay")}</button></div>` });
+    return pubLayout(main, { paybar: true, after: `<div class="paybar"><div class="tot"><small>${BK.people} ${P("คน", "people")}${BK.hm ? " · " + BK.hm : ""}${rate.promo ? " · " + esc(P(rate.promo.th, rate.promo.en)) : ""}</small><b>${rate.promo ? `<s class="was">${baht(BK.people * Number(C.price))}</s>` : ""}${baht(total)}</b></div><button class="btn btn--primary" type="submit" form="book"${R.busy ? " disabled" : ""}>${P("จองและชำระเงิน", "Book and pay")}</button></div>` });
   }
   function bindBook() {
     $$("[data-pp]").forEach((b) => b.addEventListener("click", () => { BK.people += Number(b.dataset.pp); BK.err = ""; render(); }));
@@ -1711,7 +1756,7 @@ ${promoBar()}<main id="main">${main}</main>
     if (R.anchor) { const a = document.getElementById(R.anchor); R.anchor = ""; if (a) a.scrollIntoView(); }
   }
   function bindCommon() {
-    $$("[data-go]").forEach((a) => a.addEventListener("click", (e) => { e.preventDefault(); if (a.dataset.qtabgo) R.qtab = a.dataset.qtabgo; const [v, anchor] = a.dataset.go.split("#"); const m = $("#mobile-nav"); if (m) m.classList.remove("is-open"); if (v === R.view && anchor) { const el = document.getElementById(anchor); if (el) el.scrollIntoView({ behavior: "smooth" }); return; } go(v, { anchor: anchor || "" }); }));
+    $$("[data-go]").forEach((a) => a.addEventListener("click", (e) => { e.preventDefault(); if (a.dataset.qtabgo) R.qtab = a.dataset.qtabgo; if (a.dataset.pre) R.pre = a.dataset.pre; const [v, anchor] = a.dataset.go.split("#"); const m = $("#mobile-nav"); if (m) m.classList.remove("is-open"); if (v === R.view && anchor) { const el = document.getElementById(anchor); if (el) el.scrollIntoView({ behavior: "smooth" }); return; } go(v, { anchor: anchor || "" }); }));
     $$("[data-lang]").forEach((a) => a.addEventListener("click", (e) => { e.preventDefault(); lang = lang === "th" ? "en" : "th"; store.set("pfd-lang", lang); render(); }));
     $$("[data-book]").forEach((a) => a.addEventListener("click", (e) => { e.preventDefault(); BK.people = Math.min(BK.people, 1) || 1; go("book", { pre: a.dataset.book }); }));
     $$("[data-open]").forEach((a) => a.addEventListener("click", (e) => { e.preventDefault(); const [ref, tok] = a.dataset.open.split("|"); go("booking", { hashArg: ref + "/" + tok, ref, token: tok, justBooked: false }); }));

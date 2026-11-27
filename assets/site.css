@@ -1226,3 +1226,229 @@ body { background: #F3F1EC; color: #2A2A27; font-family: "Anuphan", "Noto Sans T
 .pub .calm-note .ico svg { width: 22px; height: 22px; }
 .pub .calm-note h3 { margin: 0 0 4px; font-size: 1.02rem; font-weight: 700; }
 .pub .calm-note p { margin: 0; color: #5E5C56; }
+
+/* ---- v37: photo hero ---- */
+.pub .hero.hero--photo { position: relative; overflow: hidden; padding: 0; min-height: min(92vh, 780px); display: flex; align-items: flex-end; background: #2A2A27; }
+.pub .hero--photo .hero-bg, .pub .hero--photo .hero-bg img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.pub .hero--photo::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(30,30,27,.25) 0%, rgba(30,30,27,.55) 38%, rgba(30,30,27,.90) 100%); }
+.pub .hero.hero--photo .wrap { position: relative; z-index: 1; display: block; width: 100%; padding-top: 140px; padding-bottom: 56px; }
+.pub .hero--photo .hero-copy { max-width: 640px; color: #FFFFFF; }
+.pub .hero--photo h1, .pub .hero--photo .lede, .pub .hero--photo .eyebrow, .pub .hero--photo .hero-hours, .pub .hero--photo .hero-price { color: #FFFFFF; }
+.pub .hero--photo .eyebrow span { background: #F5DA4A; }
+.pub .hero--photo .lede { color: rgba(255,255,255,.88); }
+.pub .hero--photo .hero-price strong { color: #F5DA4A; }
+.pub .hero--photo .hero-cta .btn:not(.btn--primary) { background: rgba(255,255,255,.12); color: #FFFFFF; border-color: rgba(255,255,255,.6); }
+.pub .hero--photo .hero-hours svg { color: #F5DA4A; }
+.pub .hero-rating { display: inline-flex; align-items: center; gap: 8px; margin-top: 14px; padding: 6px 14px; border-radius: 999px; background: rgba(255,255,255,.14); border: 1px solid rgba(255,255,255,.35); color: #FFFFFF; text-decoration: none; font-size: .9rem; }
+.pub .hero-rating b { font-family: var(--f-display); font-weight: 800; letter-spacing: -.03em; font-size: 1.05rem; }
+.pub .stars { color: #F5DA4A; letter-spacing: 1px; }
+
+/* ---- rituals ---- */
+.pub .kicker { margin: 0 0 6px; font-family: var(--f-display); font-weight: 600; font-size: .78rem; letter-spacing: .14em; text-transform: uppercase; color: #8C8A84; }
+.pub .rituals { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+.pub .ritual { position: relative; border-radius: 18px; overflow: hidden; min-height: 380px; display: flex; align-items: flex-end; background: #2A2A27; }
+.pub .ritual img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: transform .6s ease; }
+.pub .ritual:hover img { transform: scale(1.04); }
+.pub .ritual::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(30,30,27,0) 35%, rgba(30,30,27,.88) 100%); }
+.pub .ritual-body { position: relative; z-index: 1; padding: 22px; color: #FFFFFF; }
+.pub .ritual-body h3 { margin: 4px 0 6px; color: #FFFFFF; font-size: 1.3rem; }
+.pub .ritual-body p { margin: 0; color: rgba(255,255,255,.88); font-size: .95rem; }
+.pub .ritual-no { font-family: var(--f-display); font-weight: 800; color: #F5DA4A; letter-spacing: -.02em; }
+.pub .amenities { list-style: none; display: flex; flex-wrap: wrap; gap: 8px 10px; margin: 22px 0 0; padding: 0; }
+.pub .amenities li { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 999px; background: #FFFFFF; border: 1px solid rgba(42,42,39,.12); font-weight: 600; font-size: .9rem; }
+.pub .amenities li svg { width: 18px; height: 18px; color: #2A2A27; }
+.pub .amenities .amen-note { background: none; border: 0; color: #5E5C56; font-weight: 500; }
+@media (max-width: 860px) { .pub .rituals { grid-template-columns: 1fr; } .pub .ritual { min-height: 300px; } }
+
+/* ---- reviews ---- */
+.pub .section--quiet { background: #2A2A27; color: #FFFFFF; }
+.pub .rev-score { display: flex; align-items: center; gap: 20px; margin-bottom: 26px; }
+.pub .rev-big { margin: 0; font-family: var(--f-display); font-weight: 800; font-size: clamp(3.4rem, 9vw, 5.4rem); letter-spacing: -.04em; line-height: 1; color: #F5DA4A; }
+.pub .rev-score h2 { margin: 2px 0 4px; color: #FFFFFF; font-size: 1.3rem; }
+.pub .rev-score .muted { color: rgba(255,255,255,.7); margin: 0; }
+.pub .rev-score a { color: #F5DA4A; }
+.pub .rev-list { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+.pub .rev { margin: 0; padding: 20px; border-radius: 16px; background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.12); display: flex; flex-direction: column; justify-content: space-between; gap: 14px; }
+.pub .rev p { margin: 0; color: rgba(255,255,255,.92); font-size: .98rem; }
+.pub .rev footer { font-size: .82rem; color: rgba(255,255,255,.6); }
+@media (max-width: 860px) { .pub .rev-list { grid-template-columns: 1fr; } }
+
+/* ---- private hire ---- */
+.pub .hire-grid { display: grid; grid-template-columns: 1.1fr 1fr; gap: 32px; align-items: center; }
+.pub .hire-media img { width: 100%; height: auto; aspect-ratio: 16 / 10; object-fit: cover; border-radius: 18px; display: block; }
+.pub .hire-copy h2 { margin-top: 0; }
+.pub .hire-prices { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 18px 0 22px; }
+.pub .hire-prices div { padding: 14px 16px; border-radius: 14px; background: #FFFFFF; border: 1px solid rgba(42,42,39,.12); }
+.pub .hire-prices dt { font-weight: 700; margin-bottom: 6px; }
+.pub .hire-prices dd { margin: 0; color: #5E5C56; font-size: .92rem; line-height: 1.7; }
+.pub .hire-prices b { font-family: var(--f-display); font-weight: 800; letter-spacing: -.03em; color: #2A2A27; font-size: 1.05rem; }
+@media (max-width: 860px) { .pub .hire-grid { grid-template-columns: 1fr; } .pub .hire-prices { grid-template-columns: 1fr; } }
+
+.pub .hero--photo h1 .line, .pub .hero--photo h1 { color: #FFFFFF; -webkit-text-fill-color: #FFFFFF; background: none; }
+.pub .hero--photo h1 .line + .line { color: #F5DA4A; -webkit-text-fill-color: #F5DA4A; }
+.pub .hero--photo .hero-copy { text-shadow: 0 1px 12px rgba(30,30,27,.35); }
+/* ---- v38: hero in the style of the IG posts ---- */
+.pub .hero--post .hero-bg img { object-position: 50% 88%; }
+.pub .hero--post::after { background: linear-gradient(180deg, rgba(34,34,32,.25) 0%, rgba(34,34,32,.20) 15%, rgba(34,34,32,.62) 38%, rgba(34,34,32,.85) 62%, rgba(34,34,32,.94) 100%); }
+.pub .post-lbl { margin: 0 0 14px; font-family: "Bricolage Grotesque", "Anuphan", sans-serif; font-weight: 600; font-size: .82rem; letter-spacing: .16em; text-transform: uppercase; color: #F5DA4A; }
+.pub .post-lbl--dark { color: #8C8A84; margin-bottom: 6px; }
+.pub .hero--post h1.post-title { margin: 0 0 18px; display: block; }
+.pub .post-title .en { display: block; font-family: "Bricolage Grotesque", sans-serif; font-weight: 800; font-size: clamp(3.4rem, 11vw, 7rem); letter-spacing: -.045em; line-height: .9; color: #FFFFFF; -webkit-text-fill-color: #FFFFFF; }
+.pub .post-title .en i { font-style: normal; color: #F5DA4A; -webkit-text-fill-color: #F5DA4A; }
+.pub .post-title .th { display: block; margin-top: 14px; font-family: "Anuphan", sans-serif; font-weight: 700; font-size: clamp(1.9rem, 5.4vw, 3.1rem); line-height: 1.2; color: #FFFFFF; -webkit-text-fill-color: #FFFFFF; }
+.pub .post-title .th em { font-style: normal; color: #F5DA4A; -webkit-text-fill-color: #F5DA4A; }
+.pub .hero--post .lede { font-weight: 500; font-size: 1.02rem; max-width: 34em; }
+.pub .hero-price { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 12px; margin: 18px 0 22px; }
+.pub .hero--post .hero-price strong { font-family: "Bricolage Grotesque", sans-serif; font-weight: 800; font-size: 2.6rem; letter-spacing: -.04em; line-height: 1; color: #F5DA4A; }
+.pub .hero--post .hero-price s { font-family: "Bricolage Grotesque", sans-serif; font-weight: 600; font-size: 1.35rem; color: rgba(255,255,255,.7); text-decoration-color: #C2412D; text-decoration-thickness: 3px; }
+.pub .hero--post .hero-price span { color: rgba(255,255,255,.85); font-weight: 500; font-size: .95rem; }
+.pub .hero--post .hero-cta { display: flex; flex-wrap: wrap; gap: 12px; margin: 0 0 6px; }
+.pub .hbtn { display: inline-flex; align-items: center; justify-content: center; gap: 12px; min-height: 56px; padding: 0 12px 0 26px; border-radius: 999px; font-family: "Anuphan", sans-serif; font-weight: 700; font-size: 1.02rem; text-decoration: none; text-shadow: none; transition: transform .2s ease, background .2s ease; }
+.pub .hbtn:hover { transform: translateY(-2px); }
+.pub .hbtn--main { background: #F5DA4A; color: #2A2A27; box-shadow: 0 10px 30px rgba(245,218,74,.25); }
+.pub .hbtn-ico { display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%; background: #2A2A27; color: #F5DA4A; }
+.pub .hbtn-ico svg { width: 18px; height: 18px; }
+.pub .hbtn--ghost { padding: 0 26px; color: #FFFFFF; background: rgba(255,255,255,.10); border: 1.5px solid rgba(255,255,255,.55); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+.pub .hbtn--ghost:hover { background: rgba(255,255,255,.2); }
+@media (max-width: 520px) { .pub .hbtn { width: 100%; justify-content: space-between; } .pub .hbtn--ghost { justify-content: center; } }
+
+/* ---- promo strip: one tap to the deals ---- */
+.pub .promo-bar .wrap { padding-top: 0; padding-bottom: 0; }
+.pub .promo-bar a.pb-link { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 12px; width: 100%; padding: 11px 0; margin: 0; color: #2A2A27; text-decoration: none; font-weight: 700; }
+.pub .promo-bar .pb-ico svg { width: 20px; height: 20px; display: block; }
+.pub .promo-bar .pb-free { font-weight: 600; background: #2A2A27; color: #F5DA4A; border-radius: 999px; padding: 2px 10px; font-size: .8rem; }
+.pub .promo-bar .pb-go { margin-left: auto; text-decoration: underline; text-underline-offset: 3px; white-space: nowrap; }
+
+/* ---- December deals with the ad artwork ---- */
+.pub .promo-zone { margin-top: 36px; scroll-margin-top: 90px; }
+.pub .promo-zone .promo-head { margin: 0 0 10px; font-size: clamp(1.5rem, 4vw, 2rem); }
+.pub .promo-free { display: flex; gap: 8px; align-items: flex-start; margin: 0 0 18px; color: #5E5C56; }
+.pub .promo-free svg { flex: none; width: 22px; height: 22px; color: #2A2A27; background: #F5DA4A; border-radius: 50%; padding: 2px; }
+.pub .promo-free b { color: #2A2A27; }
+.pub .promo-ads { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 22px; }
+.pub .promo-ads figure { margin: 0; border-radius: 16px; overflow: hidden; box-shadow: 0 10px 28px rgba(42,42,39,.14); background: #2A2A27; }
+.pub .promo-ads img { display: block; width: 100%; height: auto; aspect-ratio: 4 / 5; object-fit: cover; }
+@media (max-width: 900px) { .pub .promo-ads { grid-auto-flow: column; grid-template-columns: none; grid-auto-columns: 78%; overflow-x: auto; scroll-snap-type: x mandatory; padding-bottom: 8px; } .pub .promo-ads figure { scroll-snap-align: start; } }
+
+.pub .paybar .tot s { font-size: .8rem; color: #8C8A84; text-decoration-color: #C2412D; text-decoration-thickness: 2px; margin-right: 6px; }
+
+.pub .trio--gallery img[src*="night-pair"] { object-position: 50% 74%; }
+
+/* gallery: two tall photos (night tubs, breathing class) then four small */
+.pub .trio--gallery .tall img { aspect-ratio: 3 / 4; height: 100%; object-fit: cover; }
+.pub .trio--gallery img[src*="night-pair"] { object-position: 50% 60%; }
+@media (min-width: 980px) { .pub .trio--gallery .tall { grid-row: span 2; } .pub .trio--gallery .tall img { aspect-ratio: auto; } }
+
+/* ---- v38: promo buttons, clickable ads, price weight, live map ---- */
+.pub .price-tile .price-amount { font-family: "Bricolage Grotesque", sans-serif; font-weight: 800; letter-spacing: -.04em; }
+.pub .price-tile .price-amount small { font-family: "Anuphan", sans-serif; font-weight: 600; letter-spacing: 0; }
+.pub .promo-btns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+.pub .promo-btns .btn { border-radius: 999px; font-weight: 700; }
+.pub .promo-ads figure a { position: relative; display: block; color: inherit; text-decoration: none; }
+.pub .promo-ads .ad-cta { position: absolute; left: 12px; right: 12px; bottom: 12px; text-align: center; padding: 10px 12px; border-radius: 999px; background: #F5DA4A; color: #2A2A27; font-weight: 700; font-size: .92rem; box-shadow: 0 6px 18px rgba(30,30,27,.3); }
+.pub .promo-ads figure a:hover img { transform: scale(1.02); }
+.pub .promo-ads img { transition: transform .4s ease; }
+.pub .map--live { position: relative; border-radius: 18px; overflow: hidden; min-height: 340px; background: #ECE9E1; border: 1px solid rgba(42,42,39,.12); }
+.pub .map--live iframe { display: block; width: 100%; height: 100%; min-height: 340px; border: 0; }
+.pub .map--live .map-open { position: absolute; left: 12px; bottom: 12px; border-radius: 999px; box-shadow: 0 6px 18px rgba(30,30,27,.25); }
+.pub .map--live .map-open svg { width: 18px; height: 18px; margin-right: 6px; }
+
+/* ---- festive touches while the December deals run (CSS only, calm) ---- */
+@keyframes pfd-twinkle { 0%, 100% { opacity: 1; } 50% { opacity: .55; } }
+.pub.is-festive .hero--post .wrap::before { content: ""; position: absolute; left: 0; right: 0; top: 18px; height: 46px; pointer-events: none;
+  background:
+    radial-gradient(circle at 50% 70%, rgba(255,226,120,1) 0 5px, rgba(255,214,90,.45) 6px, rgba(255,214,90,0) 14px) 0 0 / 72px 46px repeat-x;
+  -webkit-mask: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent); mask: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent);
+  animation: pfd-twinkle 3.2s ease-in-out infinite; }
+.pub.is-festive .hero--post .wrap::after { content: ""; position: absolute; left: 0; right: 0; top: 10px; height: 30px; pointer-events: none;
+  background: radial-gradient(120% 60px at 50% -20px, transparent 58%, rgba(255,255,255,.35) 59%, rgba(255,255,255,.35) 60%, transparent 61%) 0 0 / 72px 30px repeat-x; opacity: .6; }
+.pub.is-festive .promo-bar { position: relative; }
+.pub.is-festive .promo-bar::after { content: ""; position: absolute; left: 0; right: 0; bottom: -7px; height: 14px; pointer-events: none; z-index: 2;
+  background: radial-gradient(circle, #FFE27A 0 3px, rgba(255,226,122,.5) 4px, transparent 7px) 0 0 / 34px 14px repeat-x; animation: pfd-twinkle 2.6s ease-in-out infinite; }
+.pub.is-festive .promo-zone { position: relative; }
+.pub.is-festive .promo-zone::before, .pub.is-festive .promo-zone::after { content: ""; position: absolute; top: -36px; width: 2px; background: rgba(42,42,39,.35); pointer-events: none; }
+.pub.is-festive .promo-zone::before { right: 56px; height: 54px; }
+.pub.is-festive .promo-zone::after { right: 104px; height: 32px; }
+.pub.is-festive .promo-zone .promo-head { position: relative; }
+.pub.is-festive .promo-zone .post-lbl { position: relative; }
+.pub.is-festive .promo-zone .post-lbl::before, .pub.is-festive .promo-zone .post-lbl::after { content: ""; position: absolute; border-radius: 50%; pointer-events: none; box-shadow: inset -4px -5px 0 rgba(0,0,0,.12), 0 4px 10px rgba(42,42,39,.18); }
+.pub.is-festive .promo-zone .post-lbl::before { right: 45px; top: 2px; width: 24px; height: 24px; background: #F5DA4A; }
+.pub.is-festive .promo-zone .post-lbl::after { right: 97px; top: -18px; width: 16px; height: 16px; background: #C2412D; }
+@media (prefers-reduced-motion: reduce) { .pub.is-festive .hero--post .wrap::before, .pub.is-festive .promo-bar::after { animation: none; } }
+
+/* festive garland across the top of the hero (replaces the .wrap lights) */
+.pub.is-festive .hero--post .wrap::before, .pub.is-festive .hero--post .wrap::after { content: none; }
+.pub .garland { position: absolute; left: 0; right: 0; top: 0; height: 90px; z-index: 1; pointer-events: none;
+  background:
+    radial-gradient(circle at 50% 34px, #FFF6C4 0 4px, #FFD84A 5px 7px, rgba(255,216,74,.55) 8px, rgba(255,216,74,0) 22px) 0 0 / 76px 90px repeat-x,
+    radial-gradient(60px 26px at 50% 2px, transparent 92%, rgba(255,255,255,.55) 94%, rgba(255,255,255,.55) 100%, transparent 102%) 0 0 / 76px 90px repeat-x,
+    linear-gradient(180deg, rgba(30,30,27,.55), rgba(30,30,27,0)); 
+  animation: pfd-twinkle 3s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .pub .garland { animation: none; } }
+/* ad buttons sit under the artwork so they don't cover it */
+.pub .promo-ads .ad-cta { position: static; display: block; margin: 0; border-radius: 0; box-shadow: none; padding: 12px; }
+
+.pub .ritual img[src*="ritual-sauna-house"] { object-position: 50% 78%; }
+
+/* ---- promo ad links: light, see-through link under the artwork ---- */
+.pub .promo-ads figure { background: transparent; box-shadow: none; overflow: visible; }
+.pub .promo-ads figure img { border-radius: 16px; box-shadow: 0 10px 28px rgba(42,42,39,.14); }
+.pub .promo-ads .ad-cta { margin-top: 10px; padding: 9px 12px; border-radius: 999px; background: rgba(255,255,255,.55); border: 1.5px solid rgba(42,42,39,.25); color: #2A2A27; font-weight: 700; -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+.pub .promo-ads figure a:hover .ad-cta { background: #F5DA4A; border-color: #F5DA4A; }
+
+/* ---- bottom bar on the home page: floating charcoal pill ---- */
+.pub .paybar.paybar--glass { left: 12px; right: 12px; bottom: 12px; width: auto; border-radius: 999px; padding: 8px 8px 8px 24px; background: rgba(42,42,39,.88); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); border: 1px solid rgba(255,255,255,.08); box-shadow: 0 14px 36px rgba(30,30,27,.35); display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.pub .paybar--glass .tot { display: flex; flex-direction: column; line-height: 1.1; }
+.pub .paybar--glass .tot small { color: rgba(255,255,255,.7); font-size: .78rem; font-weight: 500; }
+.pub .paybar--glass .tot b { font-family: "Bricolage Grotesque", sans-serif; font-weight: 800; font-size: 1.6rem; letter-spacing: -.04em; color: #F5DA4A; }
+.pub .paybar--glass .tot s { font-size: .95rem; font-weight: 600; color: rgba(255,255,255,.6); margin-right: 8px; text-decoration-color: #C2412D; text-decoration-thickness: 2px; }
+.pub .paybar--glass .hbtn { min-height: 50px; width: auto; padding-left: 22px; box-shadow: none; }
+@media (min-width: 900px) { .pub .paybar.paybar--glass { left: 50%; right: auto; transform: translateX(-50%); width: min(560px, 92vw); } }
+
+/* ---- footer ---- */
+.pub .site-footer { background: #1E1E1B; color: #ECE9E1; padding-top: 56px; }
+.pub .site-footer .foot-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 28px 24px; }
+.pub .site-footer .foot-hero { grid-column: 1 / -1; padding: 28px; border-radius: 22px; background: linear-gradient(135deg, #2A2A27, #34342F); border: 1px solid rgba(255,255,255,.08); }
+.pub .site-footer .foot-hero img { display: block; width: 64px; height: auto; margin-bottom: 14px; }
+.pub .site-footer .foot-brand { margin: 0 0 20px; font-family: "Anuphan", sans-serif; font-weight: 700; font-size: clamp(1.7rem, 5vw, 2.6rem); line-height: 1.2; color: #FFFFFF; }
+.pub .site-footer .foot-brand em { font-style: normal; color: #F5DA4A; }
+.pub .site-footer .foot-cta { display: flex; flex-wrap: wrap; gap: 10px; }
+.pub .site-footer .foot-cta .hbtn { min-height: 50px; }
+.pub .site-footer .foot-col h2 { margin: 0 0 10px; font-family: "Bricolage Grotesque", "Anuphan", sans-serif; font-weight: 600; font-size: .78rem; letter-spacing: .16em; text-transform: uppercase; color: #F5DA4A; }
+.pub .site-footer .foot-col p, .pub .site-footer .foot-col li { margin: 0 0 6px; color: rgba(255,255,255,.82); font-weight: 500; font-size: .95rem; }
+.pub .site-footer .foot-col ul { list-style: none; padding: 0; margin: 0; }
+.pub .site-footer a { color: #FFFFFF; text-decoration: none; }
+.pub .site-footer .foot-col a:hover { color: #F5DA4A; }
+.pub .site-footer .foot-base { display: flex; justify-content: space-between; margin-top: 36px; padding: 18px 0 110px; border-top: 1px solid rgba(255,255,255,.1); color: rgba(255,255,255,.5); font-size: .85rem; }
+@media (max-width: 760px) { .pub .site-footer .foot-grid { grid-template-columns: 1fr; } .pub .site-footer .foot-hero { padding: 22px; } .pub .site-footer .foot-cta .hbtn { width: 100%; } .pub .site-footer .foot-cta .hbtn--ghost { justify-content: center; } }
+
+/* ---- festive: lights + slow snow in more places ---- */
+@keyframes pfd-snow { from { background-position: 0 0; } to { background-position: 30px 840px; } }
+.pub .section--fest { position: relative; overflow: hidden; }
+.pub .section--fest > .wrap { position: relative; z-index: 2; }
+.pub .snow { position: absolute; inset: 0; z-index: 1; pointer-events: none; opacity: .4;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='340' height='340' viewBox='0 0 340 340' fill='none' stroke='white' stroke-width='1.6' stroke-linecap='round'%3E%3Cg transform='translate(60 90) scale(1)' opacity='0.6'%3E%3Cpath d='M0-10V10M-8.7-5 8.7 5M-8.7 5 8.7-5M-3-7.5 0-4.5 3-7.5M-3 7.5 0 4.5 3 7.5'/%3E%3C/g%3E%3Cg transform='translate(250 40) scale(0.6)' opacity='0.5'%3E%3Cpath d='M0-10V10M-8.7-5 8.7 5M-8.7 5 8.7-5M-3-7.5 0-4.5 3-7.5M-3 7.5 0 4.5 3 7.5'/%3E%3C/g%3E%3Cg transform='translate(300 250) scale(0.75)' opacity='0.55'%3E%3Cpath d='M0-10V10M-8.7-5 8.7 5M-8.7 5 8.7-5M-3-7.5 0-4.5 3-7.5M-3 7.5 0 4.5 3 7.5'/%3E%3C/g%3E%3Cg transform='translate(150 290) scale(0.5)' opacity='0.45'%3E%3Cpath d='M0-10V10M-8.7-5 8.7 5M-8.7 5 8.7-5M-3-7.5 0-4.5 3-7.5M-3 7.5 0 4.5 3 7.5'/%3E%3C/g%3E%3C/svg%3E"); background-repeat: repeat; background-size: 420px 420px;
+  -webkit-mask-image: linear-gradient(180deg, #000 0%, #000 60%, transparent 95%); mask-image: linear-gradient(180deg, #000 0%, #000 60%, transparent 95%);
+  animation: pfd-snow 30s linear infinite; }
+.pub .section--fest .garland, .pub .hero--post .garland { z-index: 1; }
+.pub .site-footer.section--fest .garland { top: 0; }
+.pub .garland--light { position: absolute; left: 0; right: 0; top: -54px; height: 70px; pointer-events: none; animation: pfd-twinkle 3s ease-in-out infinite;
+  background:
+    radial-gradient(circle at 50% 34px, #FFF0A8 0 4px, #F5DA4A 5px 7px, rgba(245,218,74,.5) 8px, rgba(245,218,74,0) 20px) 0 0 / 76px 70px repeat-x,
+    radial-gradient(60px 26px at 50% 2px, transparent 92%, rgba(42,42,39,.35) 94%, rgba(42,42,39,.35) 100%, transparent 102%) 0 0 / 76px 70px repeat-x; }
+.pub.is-festive .promo-zone::before, .pub.is-festive .promo-zone::after, .pub.is-festive .promo-zone .post-lbl::before, .pub.is-festive .promo-zone .post-lbl::after { content: none; }
+.pub .ritual img[src*="ritual-sauna-garden"] { object-position: 50% 70%; }
+@media (prefers-reduced-motion: reduce) { .pub .snow, .pub .garland--light { animation: none; } }
+/* ---- headings: lemon marker on the key words, small dot before kickers ---- */
+.pub .hl { font-style: normal; background: linear-gradient(180deg, transparent 62%, rgba(245,218,74,.75) 62%, rgba(245,218,74,.75) 92%, transparent 92%); padding: 0 .08em; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+.pub .section--quiet .hl, .pub .site-footer .hl { background: none; color: #F5DA4A; }
+.pub .section-head .kicker::before, .pub .hire-copy .kicker::before { content: ""; display: inline-block; width: 8px; height: 8px; margin-right: 8px; border-radius: 50%; background: #F5DA4A; vertical-align: 2px; }
+.pub .section-head h2, .pub .hire-copy h2 { font-weight: 700; letter-spacing: -.01em; }
+/* fewer snowflakes */
+
+
+/* struck normal price on the booking page */
+.pub .was { color: #8C8A84; font-weight: 600; text-decoration: line-through; text-decoration-color: #C2412D; text-decoration-thickness: 2px; margin-right: 8px; font-size: .8em; }
+.pub .sum-total .was { font-size: .55em; vertical-align: middle; }
+.pub .sum-promo { display: inline-block; margin-left: 8px; padding: 1px 8px; border-radius: 999px; background: #F5DA4A; color: #2A2A27; font-size: .75rem; font-weight: 700; vertical-align: 2px; }
+.pub .paybar .tot .was { font-size: .7em; }
