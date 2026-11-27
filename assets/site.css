@@ -1488,3 +1488,32 @@ body { background: #F3F1EC; color: #2A2A27; font-family: "Anuphan", "Noto Sans T
 .pub .times .time .promo-price { margin-top: auto; padding-top: 6px; font-size: .86rem; }
 .pub .times .time .promo-price em { font-style: normal; font-weight: 700; }
 .pub .times .time .promo-price--plain em { background: none; padding: 0; color: inherit; opacity: .85; }
+/* ---- v43: time box = 4 fixed lines (time / until / price / seats left) ---- */
+.pub .times { grid-auto-rows: auto; }
+.pub .times .time { height: auto; display: grid; grid-template-rows: auto auto auto auto; align-content: start; justify-items: start; gap: 2px; text-align: left; }
+.pub .times .time .promo-price { order: 0; margin: 6px 0 0; padding: 0; line-height: 1.3; min-height: 1.3em; }
+.pub .times .time .low { order: 0; margin: 0; font-size: .74rem; line-height: 1.3; min-height: 1.3em; }
+.pub .times .time .low--empty { visibility: hidden; }
+
+/* ---- v43: staff pages follow the brand CI (Anuphan + Bricolage, charcoal / lemon / paper, no green) ---- */
+.adm {
+  --ink: #2A2A27; --ink-2: #5E5C56; --ink-3: #8C8A84;
+  --line: #E4E1D8; --line-2: #D3CFC4;
+  --leaf: #2A2A27; --leaf-hover: #1E1E1B; --leaf-2: #5E5C56;
+  --sage: #ECE9E1; --sage-2: #F3F1EC;
+  --lemon: #F5DA4A; --lemon-soft: #FBF1C2;
+  --bg: #F3F1EC; --surface: #FFFFFF;
+  --series: #2A2A27; --series-prev: #C9C6BC; --grid: #ECE9E1;
+  --f-display: "Bricolage Grotesque", "Anuphan", "Noto Sans Thai", system-ui, sans-serif;
+}
+.adm h1 { font-family: var(--f-display); font-weight: 700; letter-spacing: -.01em; }
+.adm h2 { font-weight: 700; }
+.adm .side { background: #1E1E1B; }
+.adm .side .brand { font-family: var(--f-display); font-weight: 800; letter-spacing: -.02em; }
+.adm .side nav a[aria-current="page"] { background: #F5DA4A; color: #2A2A27; }
+.adm .num, .adm td.num, .adm th.num, .adm .stat b, .adm .kpi b { font-family: var(--f-display); }
+/* ---- v43: seats-left as a small badge stuck on the top-right corner ---- */
+.pub .times .time { position: relative; overflow: visible; }
+.pub .times .time .low-badge { position: absolute; top: -9px; right: -7px; z-index: 2; display: inline-flex; align-items: center; justify-content: center; min-height: 24px; padding: 2px 9px 1px; border-radius: 999px; background: #F5DA4A; color: #2A2A27; font-family: var(--f-text); font-size: .72rem; font-weight: 700; line-height: 1; white-space: nowrap; box-shadow: 0 2px 6px rgba(42,42,39,.18); border: 2px solid #fff; }
+.pub .times .time[aria-pressed="true"] .low-badge { border-color: #2A2A27; }
+.pub .times { padding-top: 6px; }
