@@ -1528,3 +1528,8 @@ body { background: #F3F1EC; color: #2A2A27; font-family: "Anuphan", "Noto Sans T
 @media (max-width: 700px) { .pub .hero--post .hero-bg { height: calc(122vw + 60px); } .pub .hero--post::after { height: calc(122vw + 62px); } .pub .hero--post .hero-bg img { object-position: 50% 86%; } .pub .hero.hero--photo .wrap { padding-top: calc(100vw + 20px); } }
 /* v46: bigger phone hero title */
 @media (max-width: 700px) { .pub .post-title .en { font-size: min(17vw, 4.4rem); } .pub .post-title .th { font-size: min(8.6vw, 2.3rem); margin-top: 8px; } }
+/* v47: free-guide badge on ritual 03 */
+.pub .ritual { position: relative; }
+.pub .ritual-free { position: absolute; top: 14px; left: 14px; z-index: 3; display: inline-flex; align-items: center; gap: 6px; padding: 7px 14px 6px; border-radius: 999px; background: #F5DA4A; color: #2A2A27; font-family: var(--f-text); font-weight: 700; font-size: .9rem; line-height: 1.1; box-shadow: 0 4px 14px rgba(30,30,27,.25); transform: rotate(-3deg); }
+.pub .ritual-free::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: #C2412D; }
+.pub .ritual-free { position: static; display: flex; width: max-content; margin: 0 0 10px; transform: rotate(-2deg); }
