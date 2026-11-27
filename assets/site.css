@@ -1452,3 +1452,32 @@ body { background: #F3F1EC; color: #2A2A27; font-family: "Anuphan", "Noto Sans T
 .pub .sum-total .was { font-size: .55em; vertical-align: middle; }
 .pub .sum-promo { display: inline-block; margin-left: 8px; padding: 1px 8px; border-radius: 999px; background: #F5DA4A; color: #2A2A27; font-size: .75rem; font-weight: 700; vertical-align: 2px; }
 .pub .paybar .tot .was { font-size: .7em; }
+/* ---- v40: phone hero shows the ice tubs; calmer price numbers ---- */
+.pub .hero-price strong, .pub .paybar b, .pub .price-amount, .pub .rev-big, .pub .hire-prices b { letter-spacing: -.01em !important; }
+.pub .paybar--glass .tot b { font-weight: 700; font-size: 1.35rem; }
+.pub .hero--post .hero-price strong { font-weight: 800; }
+@media (max-width: 700px) {
+  .pub .hero.hero--photo { min-height: calc(100svh - 64px); }
+  .pub .hero--post .hero-bg img { object-position: 50% 100%; }
+  .pub .hero--post::after { background: linear-gradient(180deg, rgba(34,34,32,.30) 0%, rgba(34,34,32,0) 16%, rgba(34,34,32,0) 40%, rgba(34,34,32,.55) 60%, rgba(34,34,32,.88) 82%, rgba(34,34,32,.92) 100%); }
+  .pub .hero.hero--photo .wrap { padding-top: 0; padding-bottom: 104px; }
+  .pub .hero--post .lede, .pub .hero--post .hero-hours { display: none; }
+  .pub .post-lbl { font-size: .72rem; margin-bottom: 8px; }
+  .pub .post-title .en { font-size: 3.1rem; }
+  .pub .post-title .th { font-size: 1.6rem; margin-top: 6px; }
+  .pub .hero--post h1.post-title { margin-bottom: 10px; }
+  .pub .hero--post .hero-price { margin: 6px 0 14px; }
+  .pub .hero--post .hero-price strong { font-size: 2rem; }
+  .pub .hero--post .hero-cta { flex-wrap: nowrap; gap: 8px; }
+  .pub .hero--post .hero-cta .hbtn { width: auto; flex: 1 1 auto; min-height: 48px; font-size: .95rem; padding: 0 8px 0 18px; }
+  .pub .hero--post .hero-cta .hbtn--ghost { flex: 0 0 auto; padding: 0 16px; }
+  .pub .hero--post .hbtn-ico { width: 34px; height: 34px; }
+  .pub .hero-rating { margin-top: 10px; font-size: .8rem; padding: 4px 12px; }
+}
+@media (max-width: 700px) {
+  .pub .hero.hero--photo { background: #2A2A27; }
+  .pub .hero--post .hero-bg { inset: 0 0 auto 0; height: 60%; }
+  .pub .hero--post .hero-bg img { object-position: 50% 92%; }
+  .pub .hero--post::after { background: linear-gradient(180deg, rgba(34,34,32,.25) 0%, rgba(34,34,32,0) 14%, rgba(34,34,32,0) 40%, rgba(42,42,39,.75) 54%, #2A2A27 62%, #2A2A27 100%); }
+}
+@media (max-width: 700px) { .pub .hero--post .hero-cta .hbtn { white-space: nowrap; font-size: .9rem; } .pub .hero--post .hero-cta .hbtn--ghost { padding: 0 14px; } }
