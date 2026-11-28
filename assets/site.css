@@ -1535,3 +1535,18 @@ body { background: #F3F1EC; color: #2A2A27; font-family: "Anuphan", "Noto Sans T
 .pub .ritual-free { position: static; display: flex; width: max-content; margin: 0 0 10px; transform: rotate(-2deg); }
 /* v49: step 1 gets the same top space as the other steps */
 .pub .book-main .step:first-child { padding-top: 25px !important; }
+/* v50: phone hero photo shorter (whole hero fits one screen); promo bar on one line */
+.pub .promo-bar .pb-s { display: none; }
+@media (max-width: 700px) {
+  .pub .hero--post .hero-bg { height: calc(96vw + 60px); }
+  .pub .hero--post::after { height: calc(96vw + 62px); }
+  .pub .hero--post .hero-bg img { object-position: 50% 90%; }
+  .pub .hero.hero--photo .wrap { padding-top: calc(74vw + 20px); }
+  .pub .promo-bar .pb-l { display: none; }
+  .pub .promo-bar .pb-s { display: inline; }
+  .pub .promo-bar .pb-link { display: flex; flex-wrap: nowrap; align-items: center; gap: 8px; white-space: nowrap; }
+  .pub .promo-bar .pb-title { font-size: .92rem; }
+  .pub .promo-bar .pb-free { font-size: .78rem; padding: 4px 10px; }
+  .pub .promo-bar .pb-go { margin-left: auto; font-size: 1.1rem; text-decoration: none; }
+  .pub .promo-bar .pb-ico { flex: 0 0 auto; }
+}

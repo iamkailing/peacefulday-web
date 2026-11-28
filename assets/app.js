@@ -287,7 +287,7 @@
   // announcement strip shown on every public page while a promotion is running or coming up
   const promoBar = () => {
     if (!livePromos().length) return "";
-    return `<aside class="promo-bar" aria-label="${P("ประกาศโปรโมชัน", "Promotion")}"><div class="wrap"><a class="pb-link" href="#promo" data-go="home#promo"><span class="pb-ico">${ICON.snow}</span><span class="pb-title">${P("โปรโมชันรับลมหนาว เดือน ธ.ค.", "Cool-season deals all December")}</span><span class="pb-free">${P("ไกด์ดูแลฟรีตลอดทั้งเดือน", "Free guide all month")}</span><span class="pb-go">${P("ดูโปรโมชัน", "See deals")} →</span></a></div></aside>`;
+    return `<aside class="promo-bar" aria-label="${P("ประกาศโปรโมชัน", "Promotion")}"><div class="wrap"><a class="pb-link" href="#promo" data-go="home#promo"><span class="pb-ico">${ICON.snow}</span><span class="pb-title"><span class="pb-l">${P("โปรโมชันรับลมหนาว เดือน ธ.ค.", "Cool-season deals all December")}</span><span class="pb-s">${P("โปรรับลมหนาว ธ.ค.", "December deals")}</span></span><span class="pb-free"><span class="pb-l">${P("ไกด์ดูแลฟรีตลอดทั้งเดือน", "Free guide all month")}</span><span class="pb-s">${P("ไกด์ฟรีทั้งเดือน", "Free guide")}</span></span><span class="pb-go"><span class="pb-l">${P("ดูโปรโมชัน", "See deals")} </span>→</span></a></div></aside>`;
   };
   // even with lower prices the number of guests stays the same
   const calmNote = () => {
