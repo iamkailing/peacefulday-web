@@ -1188,6 +1188,90 @@ end $$;
 drop trigger if exists bookings_paid on bookings;
 create trigger bookings_paid after update of pay on bookings for each row execute function _on_paid();
 
+-- ---------- alerts to the shop: a new web booking, and a daily summary ----------
+-- who gets them: every owner on the team, plus extra addresses set once in the SQL editor (kept out of this public file):
+--   update app_private set notify_emails = array['someone@example.com'] where id = 1;
+alter table app_private add column if not exists notify_emails text[] not null default '{}';
+alter table bookings add column if not exists notified_at timestamptz;  -- new-booking alert sent to the shop
+
+create or replace function _notify_to() returns jsonb language sql stable security definer set search_path = public as $$
+  select coalesce(jsonb_agg(distinct e), '[]'::jsonb) from (
+    select lower(btrim(unnest(notify_emails))) e from app_private where id = 1
+    union select lower(btrim(email)) from staff where role = 'owner') x
+  where e like '%@%' $$;
+
+-- a web booking the shop has not been told about yet; taking it marks it told, so two calls can't both send
+create or replace function mail_notify_get(p_ref text) returns jsonb
+language plpgsql volatile security definer set search_path = public as $$
+declare b bookings;
+begin
+  update bookings set notified_at = now()
+   where ref = upper(p_ref) and notified_at is null and channel = 'web'
+  returning * into b;
+  if not found then return null; end if;
+  return _booking_json(b) || jsonb_build_object('to', _notify_to(), 'paid_at', b.paid_at, 'package', b.package);
+end $$;
+
+-- p_ok = false: sending failed, so it can be tried again
+create or replace function mail_notify_done(p_ref text, p_ok boolean default true) returns void
+language plpgsql volatile security definer set search_path = public as $$
+begin
+  if not p_ok then update bookings set notified_at = null where ref = upper(p_ref); end if;
+end $$;
+
+-- tell the shop when a web booking is really in: the customer sent a slip, or it is paid
+create or replace function _on_booking_alert() returns trigger language plpgsql security definer set search_path = public as $$
+begin
+  if new.channel = 'web' and new.notified_at is null and new.pay in ('review','paid')
+     and (tg_op = 'INSERT' or old.pay is distinct from new.pay) then
+    begin
+      perform net.http_post(url := 'https://tisybvfjejtdjtykowcb.supabase.co/functions/v1/pfd-mail',
+                            body := jsonb_build_object('alert', new.ref), headers := '{"Content-Type":"application/json"}'::jsonb);
+    exception when others then null;  -- an email problem never blocks the booking
+    end;
+  end if;
+  return new;
+end $$;
+drop trigger if exists bookings_alert on bookings;
+create trigger bookings_alert after insert or update of pay on bookings for each row execute function _on_booking_alert();
+
+-- the daily summary for the shop email: today, the next 7 days, money in and money still to come
+create or replace function mail_summary(p_token text) returns jsonb
+language plpgsql stable security definer set search_path = public as $$
+declare t date := (_now_bkk())::date;
+begin
+  if p_token is null or p_token <> (select backup_token from app_private where id = 1) then return null; end if;
+  return jsonb_build_object(
+    'to', _notify_to(),
+    'today', t,
+    -- money actually received today, and this month so far (by the time it was paid)
+    'paid_today', (select coalesce(sum(total), 0) from bookings where pay = 'paid' and (paid_at at time zone 'Asia/Bangkok')::date = t),
+    'paid_today_n', (select count(*) from bookings where pay = 'paid' and (paid_at at time zone 'Asia/Bangkok')::date = t),
+    'paid_month', (select coalesce(sum(total), 0) from bookings where pay = 'paid' and date_trunc('month', paid_at at time zone 'Asia/Bangkok') = date_trunc('month', t::timestamp)),
+    -- money still to come for bookings that are on: waiting for a transfer, slip being checked, pay at the shop
+    'pending', (select jsonb_build_object(
+        'await', coalesce(sum(total) filter (where pay = 'await'), 0), 'await_n', count(*) filter (where pay = 'await'),
+        'review', coalesce(sum(total) filter (where pay = 'review'), 0), 'review_n', count(*) filter (where pay = 'review'),
+        'due', coalesce(sum(total) filter (where pay = 'due'), 0), 'due_n', count(*) filter (where pay = 'due'))
+      from bookings where status in ('confirmed','checked_in','waiting') and day >= t),
+    'new_today', (select count(*) from bookings where (created_at at time zone 'Asia/Bangkok')::date = t and pay <> 'expired'),
+    'by_channel_today', (select coalesce(jsonb_object_agg(channel, n), '{}'::jsonb) from
+        (select channel, count(*) n from bookings where (created_at at time zone 'Asia/Bangkok')::date = t and pay <> 'expired' group by channel) x),
+    -- today and the next 7 days: bookings, people, received, still to come
+    'days', (select coalesce(jsonb_agg(jsonb_build_object('day', d::date,
+        'bookings', (select count(*) from bookings b where b.day = d::date and b.status in ('confirmed','checked_in')),
+        'people', (select coalesce(sum(people), 0) from bookings b where b.day = d::date and b.status in ('confirmed','checked_in')),
+        'checked_in', (select coalesce(sum(people), 0) from bookings b where b.day = d::date and b.status = 'checked_in'),
+        'no_show', (select count(*) from bookings b where b.day = d::date and b.status = 'no_show'),
+        'cancelled', (select count(*) from bookings b where b.day = d::date and b.status = 'cancelled'),
+        'paid', (select coalesce(sum(total), 0) from bookings b where b.day = d::date and b.status in ('confirmed','checked_in') and b.pay = 'paid'),
+        'to_come', (select coalesce(sum(total), 0) from bookings b where b.day = d::date and b.status in ('confirmed','checked_in') and b.pay in ('await','review','due'))
+      ) order by d), '[]'::jsonb) from generate_series(t, t + 7, interval '1 day') d),
+    -- tomorrow's list, so the team can get ready
+    'tomorrow', (select coalesce(jsonb_agg(jsonb_build_object('ref', ref, 'hm', hm, 'people', people, 'name', name, 'pay', pay, 'total', total, 'channel', channel) order by hm, created_at), '[]'::jsonb)
+      from bookings where day = t + 1 and status in ('confirmed','checked_in')));
+end $$;
+
 -- the customer list for the "ลูกค้า" page (owner and managers): members, plus everyone who registered at the shop
 -- (friends who came with a member, walk-ins), with how many times each person checked in
 create or replace function staff_customers(p_q text) returns jsonb
@@ -1463,7 +1547,8 @@ grant execute on function staff_me(text), staff_day(date), staff_search(text), s
   staff_note(text, text), staff_set_slot(date, text, boolean, int), staff_set_closed_day(date, boolean, text), staff_set_holiday(date, boolean, text), staff_closed_days(),
   staff_save_settings(jsonb), staff_overview(date), staff_days(date, int), staff_waiting(), staff_restore(text, boolean), staff_cancelled(), staff_slip(text), staff_slips(), staff_export(date, date), staff_team(), staff_invite(text, text, text), staff_remove(text) to authenticated;
 grant execute on function slip_check_get(text, uuid), slip_check_set(bigint, text, text, numeric, text, boolean),
-  mail_receipt_get(text), mail_receipt_done(text, boolean), backup_data(text) to service_role;
+  mail_receipt_get(text), mail_receipt_done(text, boolean), backup_data(text),
+  mail_notify_get(text), mail_notify_done(text, boolean), mail_summary(text) to service_role;
 grant execute on function staff_customers(text), staff_waivers(text, date), staff_people(text), staff_checkin_person(bigint, boolean),
   staff_people_search(text), staff_unlink_person(bigint), staff_find_customer(text) to authenticated;
 -- helpers run inside the functions above (which run as the owner), so nobody needs to call them directly
@@ -1476,6 +1561,11 @@ do $$ begin
   perform cron.schedule('pfd-weekly-backup', '0 1 * * 1',
     $job$ select net.http_post(url := 'https://tisybvfjejtdjtykowcb.supabase.co/functions/v1/pfd-mail',
             body := jsonb_build_object('backup', (select backup_token from public.app_private where id = 1)),
+            headers := '{"Content-Type":"application/json"}'::jsonb) $job$);
+  -- every day 20:30 Bangkok (13:30 UTC): the daily summary of bookings and money to the shop
+  perform cron.schedule('pfd-daily-summary', '30 13 * * *',
+    $job$ select net.http_post(url := 'https://tisybvfjejtdjtykowcb.supabase.co/functions/v1/pfd-mail',
+            body := jsonb_build_object('summary', (select backup_token from public.app_private where id = 1)),
             headers := '{"Content-Type":"application/json"}'::jsonb) $job$);
 exception when others then raise notice 'pg_cron not available'; end $$;
 do $$ begin
