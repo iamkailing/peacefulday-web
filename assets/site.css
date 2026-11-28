@@ -1550,3 +1550,6 @@ body { background: #F3F1EC; color: #2A2A27; font-family: "Anuphan", "Noto Sans T
   .pub .promo-bar .pb-go { margin-left: auto; font-size: 1.1rem; text-decoration: none; }
   .pub .promo-bar .pb-ico { flex: 0 0 auto; }
 }
+/* v51: baht sign smaller and lighter next to big prices */
+.cur { font-family: "Anuphan", "Noto Sans Thai", system-ui, sans-serif; font-weight: 500; font-size: .6em; vertical-align: .38em; margin-right: .08em; letter-spacing: 0; opacity: .8; }
+s .cur, .cur:only-child { opacity: inherit; }

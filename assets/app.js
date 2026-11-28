@@ -1818,3 +1818,19 @@ ${promoBar()}<main id="main">${main}</main>
   render();
 })();
 
+
+// big price numbers: show the baht sign smaller and lighter so the number leads
+(function () {
+  const SEL = ".price-amount, .hero-price strong, .paybar b, .stepper-price, .sum-total b, .hire-prices b, .rev-big, .time .promo-price em";
+  const wrap = () => document.querySelectorAll(SEL).forEach((el) => {
+    const walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT), hits = [];
+    while (walk.nextNode()) { const t = walk.currentNode; if (t.nodeValue.includes("\u0E3F") && !(t.parentElement && t.parentElement.classList.contains("cur"))) hits.push(t); }
+    hits.forEach((t) => {
+      const frag = document.createDocumentFragment();
+      t.nodeValue.split("\u0E3F").forEach((part, i) => { if (i) { const c = document.createElement("span"); c.className = "cur"; c.textContent = "\u0E3F"; frag.appendChild(c); } if (part) frag.appendChild(document.createTextNode(part)); });
+      t.replaceWith(frag);
+    });
+  });
+  const start = () => { wrap(); new MutationObserver(wrap).observe(document.body, { childList: true, subtree: true }); };
+  if (document.body) start(); else document.addEventListener("DOMContentLoaded", start);
+})();
