@@ -260,7 +260,7 @@
   // shop closes at CLOSE_HM: a session that would run past it is shortened
   const CLOSE_HM = "20:00", hmMin = (hm) => parseInt(hm, 10) * 60 + parseInt(hm.slice(3), 10), minHm = (t) => String(Math.floor(t / 60) % 24).padStart(2, "0") + ":" + String(t % 60).padStart(2, "0");
   const shortHours = (hm) => (hmMin(CLOSE_HM) - hmMin(hm)) / 60, isShort = (hm) => hmMin(hm) + Number(C.duration || 120) > hmMin(CLOSE_HM);
-  const lastRoundLine = () => { const t = C.times || [], full = t.filter((x) => !isShort(x)), sh = t.filter(isShort); return sh.length && full.length ? P(`รอบสุดท้าย ${full[full.length - 1]} · รอบ ${sh.join(", ")} ใช้บริการได้ ${shortHours(sh[0])} ชั่วโมง`, `Last full session ${full[full.length - 1]} · the ${sh.join(", ")} session is ${shortHours(sh[0])} hour`) : ""; };
+  const lastRoundLine = () => { const t = C.times || [], full = t.filter((x) => !isShort(x)), sh = t.filter(isShort); if (sh.length && full.length) return P(`รอบสุดท้าย ${full[full.length - 1]} · รอบ ${sh.join(", ")} ใช้บริการได้ ${shortHours(sh[0])} ชั่วโมง`, `Last full session ${full[full.length - 1]} · the ${sh.join(", ")} session is ${shortHours(sh[0])} hour`); if (!t.length) return ""; const l = t[t.length - 1], e = minHm(Math.min(hmMin(l) + Number(C.duration || 120), hmMin(CLOSE_HM))); return P(`รอบสุดท้าย ${l} (จบ ${e})`, `Last session ${l} (ends ${e})`); };
   // line-only evening promo that applies to this day and time (shown as a note on the time button)
   const lineEve = (day, hm) => livePromos().find((p) => p.line_only && p.after && day >= p.from && day <= p.to && hm >= p.after);
   const LINE_NOTE_TH = "จองทาง LINE หรือโทร", LINE_NOTE_EN = "Book this deal on LINE or by phone";
@@ -479,11 +479,7 @@ ${promoBar()}<main id="main">${main}</main>
     <p class="kicker">${P("เหมาสวน", "Private hire")}</p>
     <h2 id="hire-title">${P('เหมาสวน<em class="hl">สำหรับกลุ่มของคุณ</em>', 'The garden, <em class="hl">just for your group</em>')}</h2>
     <p>${P("วันเกิด กิจกรรมทีม งานแบรนด์ หรือวันพักกับเพื่อน ได้ใช้ทั้งสวน อ่างน้ำแข็ง 5 อ่าง และซาวน่า เราช่วยวางกิจกรรมให้เหมาะกับกลุ่ม", "Birthdays, team days, brand events or a slow day with friends. The whole garden, five ice tubs and the sauna are yours, and we help plan the day.")}</p>
-    <dl class="hire-prices">
-      <div><dt>${P("ครึ่งวัน 4 ชั่วโมง", "Half day, 4 hours")}</dt><dd><b>${baht(20000)}</b> ${P("วันธรรมดา", "weekdays")}<br><b>${baht(30000)}</b> ${P("เสาร์-อาทิตย์และวันหยุด", "weekends & holidays")}</dd></div>
-      <div><dt>${P("เต็มวัน", "Full day")}</dt><dd><b>${baht(40000)}</b> ${P("วันธรรมดา", "weekdays")}<br><b>${baht(60000)}</b> ${P("วันหยุดนักขัตฯ", "public holidays")}</dd></div>
-    </dl>
-    <a class="btn btn--primary" href="${LINE_URL()}" target="_blank" rel="noopener">${P("คุยรายละเอียดทาง LINE", "Plan it on LINE")}</a>
+    <a class="btn btn--primary" href="${LINE_URL()}" target="_blank" rel="noopener">${P("สนใจเหมาสวน ทักคุยใน LINE @peacefulday", "Private hire? Chat with us on LINE @peacefulday")}</a>
   </div>
 </div></section>
 
@@ -509,7 +505,7 @@ ${promoBar()}<main id="main">${main}</main>
       [P("ต้องเตรียมอะไรมา", "What should I bring?"), P("ชุดว่ายน้ำหรือชุดที่เปียกได้ และมาก่อนเวลา 10–15 นาที", "Swimwear or clothes that can get wet. Please arrive 10–15 minutes early.")],
       [P(`${baht(C.price)} รวมอะไรบ้าง`, `What does ${baht(C.price)} include?`), P(`Ice Bath และ Sauna ใช้ได้ ${C.duration / 60} ชั่วโมงนับจากเวลาที่จอง ต่อคน${pairOn() ? ` มา 2 คนจ่าย ${baht(C.pair_price)}` : ""}`, `The ice bath and sauna for ${C.duration / 60} hours from your booked time, per person.${pairOn() ? ` Two people pay ${baht(C.pair_price)}.` : ""}`)],
       [P("ชำระเงินอย่างไร", "How do I pay?"), P(`โอนผ่านพร้อมเพย์ตอนจอง แล้วแนบสลิป ต้องชำระภายใน ${C.hold_min || 15} นาที ไม่อย่างนั้นที่นั่งจะถูกปล่อยให้คนอื่น`, `Pay by PromptPay when you book and attach the slip. Pay within ${C.hold_min || 15} minutes or the places are released.`)],
-      [P("มากันเป็นกลุ่มได้ไหม", "Can we come as a group?"), P(`ได้ รับรอบละไม่เกิน ${C.capacity} คน (เสาร์-อาทิตย์และวันหยุดนักขัตฯ ${C.capacity_weekend || C.capacity} คน) เลือกจำนวนคนตอนจอง ถ้าต้องการจองทั้งรอบหรือกลุ่มใหญ่ โทรหาเรา`, `Yes. Each session takes up to ${C.capacity} people (${C.capacity_weekend || C.capacity} on weekends and public holidays). For a private session or a bigger group, please call us.`)],
+      [P("มากันเป็นกลุ่มได้ไหม", "Can we come as a group?"), P(`ได้ รับรอบละไม่เกิน ${C.capacity} คน (เสาร์-อาทิตย์และวันหยุดนักขัตฯ ${C.capacity_weekend || C.capacity} คน) เลือกจำนวนคนตอนจอง ถ้าต้องการจองทั้งรอบหรือกลุ่มใหญ่ ทัก LINE หรือโทรหาเรา`, `Yes. Each session takes up to ${C.capacity} people (${C.capacity_weekend || C.capacity} on weekends and public holidays). For a private session or a bigger group, please call us.`)],
       [P("เลื่อนหรือยกเลิกได้ไหม", "Can I move or cancel?"), policyLine()],
       [P("มีข้อควรระวังด้านสุขภาพไหม", "Any health precautions?"), P("การแช่น้ำเย็นและซาวน่าอาจไม่เหมาะกับผู้มีโรคหัวใจ ความดันสูงที่ยังคุมไม่ได้ หรือผู้ตั้งครรภ์ ถ้าไม่แน่ใจกรุณาปรึกษาแพทย์ก่อน และบอกทีมงานเมื่อมาถึง", "Cold water and sauna may not suit people with heart conditions, uncontrolled high blood pressure, or who are pregnant. If unsure, ask your doctor first and tell our team when you arrive.")],
     ];
@@ -638,7 +634,7 @@ ${promoBar()}<main id="main">${main}</main>
           <button type="button" class="stepper-btn" data-pp="1" aria-label="${P("เพิ่มจำนวนคน", "More people")}"${BK.people >= maxPeople ? " disabled" : ""}>+</button>
           <span class="stepper-price">${baht(total)}${rate.promo ? ` <small>${esc(P(rate.promo.th, rate.promo.en))}</small>` : rate.pair > 0 && BK.people >= 2 ? ` <small>${P("ราคาโปร 2 คน", "2-person deal")}</small>` : ""}</span>
         </div>
-        <p class="hint">${pick && pick.remaining < (Number(C.max_group) || 8) ? P(`รอบ ${BK.hm} รับได้อีก ${pick.remaining} คน`, `The ${BK.hm} session has room for ${pick.remaining} more.`) : pairOn() ? P(`มา 2 คนจ่าย ${baht(C.pair_price)} มากกว่า ${C.max_group} คนหรืออยากเหมารอบ โทรหาเรา`, `Two people pay ${baht(C.pair_price)}. More than ${C.max_group}, or a private session? Call us.`) : P(`มากกว่า ${C.max_group} คนหรืออยากเหมารอบ โทรหาเรา`, `More than ${C.max_group}, or a private session? Call us.`)}</p>
+        <p class="hint">${pick && pick.remaining < (Number(C.max_group) || 8) ? P(`รอบ ${BK.hm} รับได้อีก ${pick.remaining} คน`, `The ${BK.hm} session has room for ${pick.remaining} more.`) : pairOn() ? P(`มา 2 คนจ่าย ${baht(C.pair_price)} มากกว่า ${C.max_group} คนหรืออยากเหมารอบ ทัก LINE หรือโทรหาเรา`, `Two people pay ${baht(C.pair_price)}. More than ${C.max_group}, or a private session? Message us on LINE or call.`) : P(`มากกว่า ${C.max_group} คนหรืออยากเหมารอบ ทัก LINE หรือโทรหาเรา`, `More than ${C.max_group}, or a private session? Message us on LINE or call.`)}</p>
       </div>
       <div class="step"><div class="step-title"><span class="num" aria-hidden="true"></span><h2>${P("ข้อมูลผู้จอง", "Your details")}</h2></div>
         ${!cust ? loginPanel(P("เข้าสู่ระบบเพื่อจองรอบ หากยังไม่มีบัญชี เลือก “สมัครใหม่” แล้วกรอกอีเมลและตั้งรหัสผ่าน", "Sign in to book. If you don't have an account, choose New account and enter your email and a password.")) : `${signedInLine()}

@@ -1211,7 +1211,7 @@ body { background: #F3F1EC; color: #2A2A27; font-family: "Anuphan", "Noto Sans T
 .pub .times .time[aria-pressed="true"] .promo-price em { color: #2A2A27; background: #F5DA4A; }
 
 /* ---- announcement strip ---- */
-.pub .promo-bar { background: #F5DA4A; color: #2A2A27; border-bottom: 1px solid rgba(42,42,39,.12); }
+.pub .promo-bar { background: #CFE0F2; color: #2A2A27; border-bottom: 1px solid rgba(42,42,39,.12); }
 .pub .promo-bar .wrap { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; padding-top: 10px; padding-bottom: 10px; font-size: .9rem; font-weight: 600; }
 .pub .promo-bar .pb-label { background: #2A2A27; color: #F5DA4A; border-radius: 999px; padding: 2px 10px; font-size: .78rem; font-weight: 700; }
 .pub .promo-bar .pb-title { font-weight: 700; }
