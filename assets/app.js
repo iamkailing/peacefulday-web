@@ -255,6 +255,8 @@
   // promotions (C.promos) set the prices by the day and start time of the chosen session; the last matching one wins,
   // line_only ones are shown but never priced online (same rule as _rate_at in the database)
   // until the database has the promotions, show the December deals as LINE/phone-only announcements (never priced online)
+  // normal price shown crossed out while the shop price (admin setting) is lower
+  const WAS_PRICE = 590, wasOn = () => C && Number(C.price) < WAS_PRICE, wasP = () => (wasOn() ? WAS_PRICE : Number(C.price));
   const LINE_NOTE_TH = "ราคาโปรนี้จองผ่าน LINE หรือโทรเท่านั้น", LINE_NOTE_EN = "Book this deal on LINE or by phone";
   const PROMO_FALLBACK = [
     { id: "dec", th: "โปรธันวา", en: "December deal", from: "2026-12-01", to: "2026-12-31", price: 490, pair_price: 900, line_only: true, note_th: LINE_NOTE_TH, note_en: LINE_NOTE_EN },
@@ -280,7 +282,7 @@
   const promoTile = (p) => `<article class="price-tile price-tile--promo">
       <p class="promo-tag">${esc(P(p.th, p.en))}</p>
       <p class="price-amount">${baht(p.price)}<small>${P("/คน", "/person")}</small></p>
-      <p class="price-was"><s>${baht(C.price)}</s></p>
+      <p class="price-was"><s>${baht(wasP())}</s></p>
       <p class="price-sub">${esc(promoDates(p))}${p.after ? ` · ${P(`รอบ ${p.after} เป็นต้นไป`, `sessions from ${p.after}`)}` : ""}${Number(p.pair_price) > 0 ? ` · ${P(`มา 2 คน ${baht(p.pair_price)}`, `2 people ${baht(p.pair_price)}`)}` : ""}</p>
       ${p.line_only ? `<p class="price-sub">${esc(P(p.note_th || "", p.note_en || ""))}</p><div class="promo-btns"><a class="btn btn--primary" href="${LINE_URL()}" target="_blank" rel="noopener">${P("จองทาง LINE", "Book on LINE")}</a><a class="btn" href="tel:${esc((C.phone || "").replace(/\D/g, ""))}">${P("โทรจอง", "Call")} ${esc(C.phone || "")}</a></div>` : `<p class="promo-line">${P("ราคาโปรขึ้นให้อัตโนมัติเมื่อเลือกวันและเวลาตามโปร", "Applied automatically when you pick a matching day and time")}</p><div class="promo-btns"><a class="btn btn--primary" href="#book" data-go="book" data-pre="${promoPre(p)}">${P("จองโปรนี้ เลือกรอบ", "Book this deal")} →</a></div>`}
     </article>`;
@@ -300,7 +302,7 @@
     const p = livePromos().find((x) => !x.line_only && !x.after);
     return p
       ? `<p class="hero-price hero-price--deal"><s>${baht(C.price)}</s><strong>${baht(p.price)}</strong><span>${P(`ต่อคน · โปร ${esc(promoDates(p))}`, `per person · ${esc(promoDates(p))}`)}</span></p>`
-      : `<p class="hero-price"><strong>${baht(C.price)}</strong><span>${P(`ต่อคน ใช้บริการได้ ${C.duration / 60} ชั่วโมง`, `per person, ${C.duration / 60} hours`)}</span></p>`;
+      : `<p class="hero-price${wasOn() ? " hero-price--deal" : ""}">${wasOn() ? `<s>${baht(WAS_PRICE)}</s>` : ""}<strong>${baht(C.price)}</strong><span>${P(`ต่อคน ใช้บริการได้ ${C.duration / 60} ชั่วโมง`, `per person, ${C.duration / 60} hours`)}</span></p>`;
   };
   // the December ad images (same artwork as the ads); shown only while promotions are set
   // open the booking page on the first promotion day (and time, for the evening deal)
@@ -457,10 +459,10 @@ ${promoBar()}<main id="main">${main}</main>
 <section class="section section--sage" id="price" aria-labelledby="price-title"><div class="wrap">
   <div class="section-head"><h2 id="price-title">${P("ราคาต่อรอบ", "Session prices")}</h2><p class="lede">${P(`Ice Bath + Sauna ใช้บริการได้ ${C.duration / 60} ชั่วโมง เริ่มรอบใหม่ทุกชั่วโมง ชำระตอนจองออนไลน์`, `Ice bath and sauna for ${C.duration / 60} hours. Sessions start every hour; pay online when you book.`)}</p></div>
   <div class="prices">
-    <article class="price-tile"><h3>${P("1 คน", "1 person")}</h3><p class="price-amount">${baht(C.price)}</p><p class="price-sub">${P("ต่อคน", "per person")}</p></article>
-    ${pairOn() ? `<article class="price-tile price-tile--deal"><h3>${P("มา 2 คน", "2 people")}</h3><p class="price-amount">${baht(C.pair_price)}</p><p class="price-sub">${P(`ปกติ ${baht(C.price * 2)} · ใช้ราคาโปรได้ทุกคู่ในกลุ่ม`, `instead of ${baht(C.price * 2)}, for every pair in your group`)}</p></article>` : ""}
+    <article class="price-tile"><h3>${P("1 คน", "1 person")}</h3><p class="price-amount">${baht(C.price)}</p>${wasOn() ? `<p class="price-was"><s>${baht(WAS_PRICE)}</s></p>` : ""}<p class="price-sub">${P("ต่อคน", "per person")}</p></article>
+    ${pairOn() ? `<article class="price-tile price-tile--deal"><h3>${P("มา 2 คน", "2 people")}</h3><p class="price-amount">${baht(C.pair_price)}</p><p class="price-sub">${P(`ปกติ ${baht(wasP() * 2)} · ใช้ราคาโปรได้ทุกคู่ในกลุ่ม`, `instead of ${baht(wasP() * 2)}, for every pair in your group`)}</p></article>` : ""}
   </div>
-  ${livePromos().length ? `<div class="promo-zone" id="promo"><div class="garland garland--light" aria-hidden="true"></div><p class="post-lbl post-lbl--dark">December · ${P("โปรโมชันรับลมหนาว", "Cool-season deals")}</p><h3 class="promo-head">${P('โปรโมชันรับลมหนาว <em class="hl">เดือนธันวาคม</em>', '<em class="hl">December</em> deals')}</h3><p class="promo-free">${ICON.ok}<span>${P("<b>ไกด์ดูแลฟรีตลอดทั้งเดือน</b> ทีมงานนำหายใจและอยู่ข้าง ๆ ทุกครั้งที่ลงอ่าง ทุกโปร", "<b>Free guide all month</b>: the team leads your breathing and stays beside you at every dip, with every deal")}</span></p><div class="promo-ads">${PROMO_ADS.map(([f, th, en, line, hm]) => { line = line || PROMO_FALLBACK_ON(); return `<figure>${line ? `<a href="${LINE_URL()}" target="_blank" rel="noopener">` : `<a href="#book" data-go="book" data-pre="${promoPre(null, hm)}">`}<img src="${IMG(f)}" width="720" height="900" alt="${P(th, en)}" loading="lazy"><span class="ad-cta">${line ? P("จองทาง LINE", "Book on LINE") : P("จองเลย", "Book now")} →</span></a></figure>`; }).join("")}</div><div class="prices prices--promo">${livePromos().map(promoTile).join("")}</div></div>` : ""}
+  ${livePromos().length ? `<div class="promo-zone" id="promo"><div class="garland garland--light" aria-hidden="true"></div><p class="post-lbl post-lbl--dark">December · ${P("โปรโมชันรับลมหนาว", "Cool-season deals")}</p><h3 class="promo-head">${P('โปรโมชันรับลมหนาว <em class="hl">เดือนธันวาคม</em>', '<em class="hl">December</em> deals')}</h3><p class="promo-free">${ICON.ok}<span>${P("<b>ไกด์ดูแลฟรีตลอดทั้งเดือน</b> ทีมงานนำหายใจและอยู่ข้าง ๆ ทุกครั้งที่ลงอ่าง ทุกโปร", "<b>Free guide all month</b>: the team leads your breathing and stays beside you at every dip, with every deal")}</span></p><div class="promo-ads">${PROMO_ADS.map(([f, th, en, line, hm]) => { line = line || PROMO_FALLBACK_ON(); return `<figure>${line ? `<a href="${LINE_URL()}" target="_blank" rel="noopener">` : `<a href="#book" data-go="book" data-pre="${promoPre(null, hm)}">`}<img src="${IMG(f)}" width="720" height="900" alt="${P(th, en)}" loading="lazy"><span class="ad-cta">${line ? P("จองทาง LINE", "Book on LINE") : P("จองเลย", "Book now")} →</span></a></figure>`; }).join("")}</div><div class="prices prices--promo">${livePromos().filter((p) => Number(p.price) < Number(C.price)).map(promoTile).join("")}</div></div>` : ""}
   <p class="price-cta"><a class="btn btn--primary" href="#book" data-go="book">${P("ดูรอบว่าง", "See times")}</a></p>
 </div></section>
 
@@ -492,7 +494,7 @@ ${promoBar()}<main id="main">${main}</main>
   </ul>
   <div class="loc-actions"><a class="btn btn--primary" href="${esc(safeUrl(C.map_url))}" target="_blank" rel="noopener">${ICON.pin}${P("เปิดในแผนที่", "Open in Maps")}</a><a class="btn" href="tel:${esc((C.phone || "").replace(/\D/g, ""))}">${P("โทร", "Call")} ${esc(C.phone)}</a></div></div>
   <div class="map map--live"><iframe src="https://www.google.com/maps?q=13.6947584,100.5993346&z=17&output=embed" title="${P("แผนที่ร้าน Peaceful Day", "Map to Peaceful Day")}" loading="lazy" referrerpolicy="no-referrer-when-downgrade" allowfullscreen></iframe><a class="btn btn--primary map-open" href="${esc(safeUrl(C.map_url))}" target="_blank" rel="noopener">${ICON.pin}${P("เปิดใน Google Maps", "Open in Google Maps")}</a></div>
-</div></section>`, { paybar: true, after: `<div class="paybar paybar--home paybar--glass">${(() => { const p = livePromos().find((x) => !x.line_only && !x.after); return `<div class="tot"><small>${p ? P("โปร ธ.ค. · ต่อคน", "December · per person") : P("ต่อคน · 2 ชั่วโมง", "per person · 2 hours")}</small><b>${p ? `<s>${baht(C.price)}</s>` : ""}${baht(p ? p.price : C.price)}</b></div><a class="hbtn hbtn--main" href="#book" data-go="book"${p ? ` data-pre="${promoPre(p)}"` : ""}><span>${P("ดูรอบว่าง", "See times")}</span><span class="hbtn-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></a>`; })()}</div>` });
+</div></section>`, { paybar: true, after: `<div class="paybar paybar--home paybar--glass">${(() => { const p = livePromos().find((x) => !x.line_only && !x.after); return `<div class="tot"><small>${p ? P("โปร ธ.ค. · ต่อคน", "December · per person") : P("ต่อคน · 2 ชั่วโมง", "per person · 2 hours")}</small><b>${p ? `<s>${baht(C.price)}</s>` : wasOn() ? `<s>${baht(WAS_PRICE)}</s>` : ""}${baht(p ? p.price : C.price)}</b></div><a class="hbtn hbtn--main" href="#book" data-go="book"${p ? ` data-pre="${promoPre(p)}"` : ""}><span>${P("ดูรอบว่าง", "See times")}</span><span class="hbtn-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></a>`; })()}</div>` });
   }
   function faqItems() {
     return [
