@@ -689,6 +689,7 @@ ${promoBar()}<main id="main">${main}</main>
         const res = await rpc("create_booking", { p: { day: BK.day, hm: BK.hm, people: BK.people, name: BK.name, phone: BK.phone, note: BK.note, consent: true } }, "cust");
         if (cust) store.set(ME_KEY, { email: cust.email, name: BK.name.trim(), phone: BK.phone });
         const mine = store.get("pfd-mine") || []; mine.unshift({ ref: res.ref, token: res.token }); store.set("pfd-mine", mine.slice(0, 10));
+        try { if (window.pfdTrack) window.pfdTrack("book", BK.people * Number(C.price)); } catch (e2) {}
         R.busy = false; BK.hm = ""; BK.note = "";
         go("booking", { hashArg: res.ref + "/" + res.token, ref: res.ref, token: res.token, justBooked: true });
       } catch (e) {
