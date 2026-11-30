@@ -257,7 +257,13 @@
   // until the database has the promotions, show the December deals as LINE/phone-only announcements (never priced online)
   // normal price shown crossed out while the shop price (admin setting) is lower
   const WAS_PRICE = 590, wasOn = () => C && Number(C.price) < WAS_PRICE, wasP = () => (wasOn() ? WAS_PRICE : Number(C.price));
-  const LINE_NOTE_TH = "ราคาโปรนี้จองผ่าน LINE หรือโทรเท่านั้น", LINE_NOTE_EN = "Book this deal on LINE or by phone";
+  // shop closes at CLOSE_HM: a session that would run past it is shortened
+  const CLOSE_HM = "20:00", hmMin = (hm) => parseInt(hm, 10) * 60 + parseInt(hm.slice(3), 10), minHm = (t) => String(Math.floor(t / 60) % 24).padStart(2, "0") + ":" + String(t % 60).padStart(2, "0");
+  const shortHours = (hm) => (hmMin(CLOSE_HM) - hmMin(hm)) / 60, isShort = (hm) => hmMin(hm) + Number(C.duration || 120) > hmMin(CLOSE_HM);
+  const lastRoundLine = () => { const t = C.times || [], full = t.filter((x) => !isShort(x)), sh = t.filter(isShort); return sh.length && full.length ? P(`รอบสุดท้าย ${full[full.length - 1]} · รอบ ${sh.join(", ")} ใช้บริการได้ ${shortHours(sh[0])} ชั่วโมง`, `Last full session ${full[full.length - 1]} · the ${sh.join(", ")} session is ${shortHours(sh[0])} hour`) : ""; };
+  // line-only evening promo that applies to this day and time (shown as a note on the time button)
+  const lineEve = (day, hm) => livePromos().find((p) => p.line_only && p.after && day >= p.from && day <= p.to && hm >= p.after);
+  const LINE_NOTE_TH = "จองทาง LINE หรือโทร", LINE_NOTE_EN = "Book this deal on LINE or by phone";
   const PROMO_FALLBACK = [
     { id: "dec", th: "โปรธันวา", en: "December deal", from: "2026-12-01", to: "2026-12-31", price: 490, pair_price: 900, line_only: true, note_th: LINE_NOTE_TH, note_en: LINE_NOTE_EN },
     { id: "dec_eve", th: "รอบ 17:00 เป็นต้นไป", en: "From 5 pm", from: "2026-12-01", to: "2026-12-31", after: "17:00", price: 390, pair_price: 780, line_only: true, note_th: LINE_NOTE_TH, note_en: LINE_NOTE_EN },
@@ -317,7 +323,7 @@
     ["promo-run245.jpg", "โปรวิ่งท้าลมหนาว วิ่ง 5 กม. แลก Ice Bath 245 บาท ทุกวันพุธ 09:00–12:00 จองผ่าน LINE", "Run 5 km for a 245 baht ice bath, Wednesdays 09:00–12:00, book on LINE", 1],
   ];
   const promoText = () => P(`โปร 2 คน ${baht(C.pair_price)} (ปกติ ${baht(C.price * 2)})`, `Two people for ${baht(C.pair_price)} (usually ${baht(C.price * 2)})`);
-  const endHM = (hm) => { const [h, m] = hm.split(":").map(Number), t = h * 60 + m + Number(C.duration || 120); return String(Math.floor(t / 60) % 24).padStart(2, "0") + ":" + String(t % 60).padStart(2, "0"); };
+  const endHM = (hm) => { const [h, m] = hm.split(":").map(Number), t = Math.min(h * 60 + m + Number(C.duration || 120), hmMin(CLOSE_HM)); return String(Math.floor(t / 60) % 24).padStart(2, "0") + ":" + String(t % 60).padStart(2, "0"); };
   // gallery: [file, small width, Thai caption, English caption, Thai alt, English alt]; the first one runs full width
   const GALLERY = [
     ["night-pair", 800, "ยามค่ำ", "At night", "อ่างไม้ใส่น้ำแข็งสองอ่างใต้ร่มลายเหลืองและไฟประดับยามค่ำ", "Two ice-filled wooden tubs under a yellow-striped umbrella and string lights at night", 1],
@@ -366,7 +372,8 @@
   function hoursLine() {
     const closed = (C.closed || []).slice().sort((a, b) => ((a + 6) % 7) - ((b + 6) % 7));
     const first = (C.times || [])[0] || "09:00", last = (C.times || []).slice(-1)[0] || "20:00";
-    const end = String((parseInt(last, 10) * 60 + parseInt(last.slice(3), 10) + Number(C.duration)) / 60 | 0).padStart(2, "0") + ":" + String((parseInt(last.slice(3), 10) + Number(C.duration)) % 60).padStart(2, "0");
+    let end = String((parseInt(last, 10) * 60 + parseInt(last.slice(3), 10) + Number(C.duration)) / 60 | 0).padStart(2, "0") + ":" + String((parseInt(last.slice(3), 10) + Number(C.duration)) % 60).padStart(2, "0");
+    if (end > CLOSE_HM) end = CLOSE_HM;
     if (!closed.length) return P(`เปิดทุกวัน ${first}–${end} น.`, `Open daily ${first}–${end}`);
     return P(`เปิด ${first}–${end} น. หยุดทุก${closed.map((d) => "วัน" + thDays[d]).join(" และ")}`, `Open ${first}–${end}, closed on ${closed.map((d) => enDays[d] + "s").join(", ")}`);
   }
@@ -401,7 +408,7 @@ ${promoBar()}<main id="main">${main}</main>
 <footer class="site-footer section--fest">${FEST()}<div class="wrap">
   <div class="foot-grid">
     <div class="foot-hero"><img src="assets/img/logo-160.png" alt="" width="64" height="54"><p class="foot-brand">${P('แช่เย็น อบร้อน <em class="nw">แล้วพักในสวน</em>', "Cold plunge, warm sauna, <em>a quiet garden.</em>")}</p><div class="foot-cta"><a class="hbtn hbtn--main" href="#book" data-go="book"><span>${P("จองรอบ", "Book a session")}</span><span class="hbtn-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></a><a class="hbtn hbtn--ghost" href="${LINE_URL()}" target="_blank" rel="noopener">LINE ${esc(C.line || "@peacefulday")}</a><a class="hbtn hbtn--ghost" href="tel:${esc((C.phone || "").replace(/\D/g, ""))}">${P("โทร", "Call")} ${esc(C.phone || "")}</a></div></div>
-    <div class="foot-col"><h2>${P("ที่ตั้งและเวลาเปิด", "Visit us")}</h2><p>${esc(P(C.address_th, C.address_en))}</p><p>${esc(hoursLine())}</p><p><a href="${esc(safeUrl(C.map_url))}" target="_blank" rel="noopener">${P("เปิดในแผนที่", "Open in Maps")}</a></p></div>
+    <div class="foot-col"><h2>${P("ที่ตั้งและเวลาเปิด", "Visit us")}</h2><p>${esc(P(C.address_th, C.address_en))}</p><p>${esc(hoursLine())}</p>${lastRoundLine() ? `<p><small>${esc(lastRoundLine())}</small></p>` : ""}<p><a href="${esc(safeUrl(C.map_url))}" target="_blank" rel="noopener">${P("เปิดในแผนที่", "Open in Maps")}</a></p></div>
     <div class="foot-col"><h2>${P("ติดต่อ", "Contact")}</h2><p>${P("โทร", "Call")} <a href="tel:${esc((C.phone || "").replace(/\D/g, ""))}">${esc(C.phone)}</a></p>${C.line ? `<p>LINE ${esc(C.line)}</p>` : ""}</div>
     <div class="foot-col"><h2>${P("การจอง", "Bookings")}</h2><ul><li><a href="#book" data-go="book">${P("จองรอบ", "Book a session")}</a></li><li><a href="#my" data-go="my">${P("ดูหรือแก้ไขการจอง", "View or change a booking")}</a></li><li><a href="#terms" data-go="terms">${P("เงื่อนไขการจอง", "Booking terms")}</a></li><li><a href="#privacy" data-go="privacy">${P("นโยบายความเป็นส่วนตัว", "Privacy policy")}</a></li><li><a href="#admin" data-go="admin">${P("สำหรับทีมงาน", "Staff")}</a></li></ul></div>
   </div>
@@ -420,7 +427,7 @@ ${promoBar()}<main id="main">${main}</main>
     <p class="lede">${P("แช่น้ำเย็น อบซาวน่า แล้วนั่งพักในสวนที่สุขุมวิท 62 ไม่เคยลองมาก่อนก็มาได้ ค่อย ๆ เริ่มในแบบที่สบายกับตัวเอง", "Ice baths, a warm sauna and a garden to unwind in on Sukhumvit 62. First time? You're welcome to take it at your own pace.")}</p>
     ${heroPrice()}
     <div class="hero-cta"><a class="hbtn hbtn--main" href="#book" data-go="book"><span>${P("ดูรอบว่าง", "See times")}</span><span class="hbtn-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></a><a class="hbtn hbtn--ghost" href="#first" data-go="home#first">${P("เตรียมตัวก่อนมา", "First time here?")}</a></div>
-    <p class="hero-hours">${ICON.clock}<span>${esc(hoursLine())}</span></p>
+    <p class="hero-hours">${ICON.clock}<span>${esc(hoursLine())}${lastRoundLine() ? `<br><small>${esc(lastRoundLine())}</small>` : ""}</span></p>
     <a class="hero-rating" href="${esc(safeUrl(C.map_url))}" target="_blank" rel="noopener"><b>4.97</b><span class="stars" aria-hidden="true">★★★★★</span><span>${P("จากรีวิว Google กว่า 1,500 รีวิว", "from 1,500+ Google reviews")}</span></a>
   </div>
 </div></section>
@@ -490,7 +497,7 @@ ${promoBar()}<main id="main">${main}</main>
   <ul class="dir">
     <li><span class="ico">${ICON.train}</span><div><h3>BTS</h3><p>${P("ลงสถานีบางจาก ทางออก 2 เดินเข้าซอยสุขุมวิท 62 ประมาณ 5 นาที", "Bang Chak station, Exit 2, then about 5 minutes' walk into Sukhumvit 62.")}</p></div></li>
     <li><span class="ico">${ICON.car}</span><div><h3>${P("เดินทางด้วยรถยนต์", "By car")}</h3><p>${P("ที่จอดรถมีจำกัด โทรสอบถามก่อนเดินทางได้", "Parking is limited; call ahead if you're driving.")}</p></div></li>
-    <li><span class="ico">${ICON.clock}</span><div><h3>${P("เวลาเปิด", "Hours")}</h3><p>${esc(hoursLine())}</p></div></li>
+    <li><span class="ico">${ICON.clock}</span><div><h3>${P("เวลาเปิด", "Hours")}</h3><p>${esc(hoursLine())}</p>${lastRoundLine() ? `<p><small>${esc(lastRoundLine())}</small></p>` : ""}</div></li>
   </ul>
   <div class="loc-actions"><a class="btn btn--primary" href="${esc(safeUrl(C.map_url))}" target="_blank" rel="noopener">${ICON.pin}${P("เปิดในแผนที่", "Open in Maps")}</a><a class="btn" href="tel:${esc((C.phone || "").replace(/\D/g, ""))}">${P("โทร", "Call")} ${esc(C.phone)}</a></div></div>
   <div class="map map--live"><iframe src="https://www.google.com/maps?q=13.6947584,100.5993346&z=17&output=embed" title="${P("แผนที่ร้าน Peaceful Day", "Map to Peaceful Day")}" loading="lazy" referrerpolicy="no-referrer-when-downgrade" allowfullscreen></iframe><a class="btn btn--primary map-open" href="${esc(safeUrl(C.map_url))}" target="_blank" rel="noopener">${ICON.pin}${P("เปิดใน Google Maps", "Open in Google Maps")}</a></div>
@@ -603,14 +610,14 @@ ${promoBar()}<main id="main">${main}</main>
     const maxPeople = Math.max(1, Math.min(Number(C.max_group) || 8, pick ? pick.remaining : Number(C.max_group) || 8));
     if (BK.people > maxPeople) BK.people = maxPeople;
     if (BK.people < 1) BK.people = 1;
-    const endOf = (hm) => { const [h, m] = hm.split(":").map(Number); const t = h * 60 + m + Number(C.duration); return String(Math.floor(t / 60) % 24).padStart(2, "0") + ":" + String(t % 60).padStart(2, "0"); };
+    const endOf = (hm) => { const [h, m] = hm.split(":").map(Number); const t = Math.min(h * 60 + m + Number(C.duration), hmMin(CLOSE_HM)); return String(Math.floor(t / 60) % 24).padStart(2, "0") + ":" + String(t % 60).padStart(2, "0"); };
     const slotNote = (s) => (s.remaining <= 0 ? P("เต็ม", "Full") : s.remaining <= 3 ? P(`เหลือ ${s.remaining} ที่`, `${s.remaining} left`) : P("ว่าง", "Open"));
     const rate = rateAt(BK.day, BK.hm);
     const total = priceFor(BK.people, BK.day, BK.hm);
     const fe = BK.fieldErr;
     const field = (k, label, input) => `<div class="field${fe[k] ? " has-error" : ""}"><label for="f-${k}">${label}</label>${input}${fe[k] ? `<span class="err">${esc(fe[k])}</span>` : ""}</div>`;
     const main = `
-<header class="page-head"><div class="wrap"><h1>${P("จองรอบ", "Book your session")}</h1><p class="lede">${P(`${baht(C.price)} ต่อคน${pairOn() ? ` · 2 คน ${baht(C.pair_price)}` : ""} · ใช้บริการได้ ${C.duration / 60} ชั่วโมง · โอนจ่ายตอนจอง`, `${baht(C.price)} per person${pairOn() ? ` · 2 people ${baht(C.pair_price)}` : ""} · ${C.duration / 60} hours · pay when you book`)}</p></div></header>
+<header class="page-head"><div class="wrap"><h1>${P("จองรอบ", "Book your session")}</h1><p class="lede">${P(`${wasOn() ? `<s>${baht(WAS_PRICE)}</s> ` : ""}${baht(C.price)} ต่อคน${pairOn() ? ` · 2 คน ${baht(C.pair_price)}` : ""} · ใช้บริการได้ ${C.duration / 60} ชั่วโมง · โอนจ่ายตอนจอง`, `${baht(C.price)} per person${pairOn() ? ` · 2 people ${baht(C.pair_price)}` : ""} · ${C.duration / 60} hours · pay when you book`)}</p></div></header>
 <section style="padding-bottom:40px"><div class="wrap">
   ${flashHTML()}${BK.err ? `<div class="alert alert--bad" role="alert">${ICON.alert}<p>${esc(BK.err)}</p></div>` : ""}
   <form class="book" id="book" novalidate>
@@ -619,10 +626,10 @@ ${promoBar()}<main id="main">${main}</main>
         <div class="dates" role="group" aria-label="${P("วันที่", "Date")}">${list.map((k) => { const st = dayState(k); return `<button type="button" class="date" data-day="${k}" data-status="${st}" aria-pressed="${k === BK.day}"${st === "closed" ? " disabled" : ""} aria-label="${esc(dShort(k))}"><span class="w">${esc(wd(k))}</span><span class="n">${Number(k.slice(8))}</span><span class="m">${esc(mon(k))}</span><span class="a" aria-hidden="true">${st === "closed" ? P("ปิด", "Closed") : st === "full" ? P("เต็ม", "Full") : ""}</span></button>`; }).join("")}</div>
       </div>
       <div class="step"><div class="step-title"><span class="num" aria-hidden="true"></span><h2>${P("เลือกเวลา", "Choose a time")}</h2></div>
-        <p class="hint hint--top">${P(`ใช้บริการได้ ${C.duration / 60} ชั่วโมงนับจากเวลาที่เลือก`, `You can stay ${C.duration / 60} hours from your start time.`)}</p>
+        <p class="hint hint--top">${P(`ใช้บริการได้ ${C.duration / 60} ชั่วโมงนับจากเวลาที่เลือก`, `You can stay ${C.duration / 60} hours from your start time.`)}${lastRoundLine() ? ` ${esc(lastRoundLine())}` : ""}</p>
         ${!BK.day ? `<p class="state">${P("ช่วงนี้รอบเต็มหมดแล้ว โทรหาเราได้เลย", "Every session is booked up right now. Please call us.")}</p>` :
           !slots.some((s) => s.ok) ? `<p class="state">${P("วันนี้เต็มแล้ว ลองวันอื่น", "That day is full. Try another day.")}</p>` :
-          `<div class="times" role="group">${slots.map((s) => `<button type="button" class="time" data-hm="${s.hm}" aria-pressed="${s.hm === BK.hm}"${s.ok ? "" : " disabled"}><b>${s.hm}</b>${s.remaining <= 0 ? `<span>${P("เต็ม", "Full")}</span>` : `<span class="until">${P("ถึง " + endOf(s.hm), "until " + endOf(s.hm))}</span>${(() => { const r = rateAt(BK.day, s.hm); return r.promo ? `<span class="promo-price"><s>${baht(C.price)}</s> <em>${baht(r.price)}</em></span>` : `<span class="promo-price promo-price--plain"><em>${baht(C.price)}</em></span>`; })()}${s.remaining <= 3 ? `<span class="low-badge" title="${esc(slotNote(s))}">${P(`เหลือ ${s.remaining}`, `${s.remaining} left`)}</span>` : ""}`}</button>`).join("")}</div>`}
+          `<div class="times" role="group">${slots.map((s) => `<button type="button" class="time" data-hm="${s.hm}" aria-pressed="${s.hm === BK.hm}"${s.ok ? "" : " disabled"}><b>${s.hm}</b>${s.remaining <= 0 ? `<span>${P("เต็ม", "Full")}</span>` : `<span class="until">${P("ถึง " + endOf(s.hm), "until " + endOf(s.hm))}${isShort(s.hm) ? P(` · ใช้ได้ ${shortHours(s.hm)} ชม.`, ` · ${shortHours(s.hm)} h`) : ""}</span>${(() => { const r = rateAt(BK.day, s.hm); return r.promo ? `<span class="promo-price"><s>${baht(wasP())}</s> <em>${baht(r.price)}</em></span>` : wasOn() ? `<span class="promo-price"><s>${baht(WAS_PRICE)}</s> <em>${baht(C.price)}</em></span>` : `<span class="promo-price promo-price--plain"><em>${baht(C.price)}</em></span>`; })()}${(() => { const lp = lineEve(BK.day, s.hm); return lp && !rateAt(BK.day, s.hm).promo ? `<span class="until" style="display:block;color:#9a6b1f">${P(`${baht(lp.price)} จองทาง LINE หรือโทร`, `${baht(lp.price)} on LINE or by phone`)}</span>` : ""; })()}${s.remaining <= 3 ? `<span class="low-badge" title="${esc(slotNote(s))}">${P(`เหลือ ${s.remaining}`, `${s.remaining} left`)}</span>` : ""}`}</button>`).join("")}</div>`}
       </div>
       <div class="step"><div class="step-title"><span class="num" aria-hidden="true"></span><h2>${P("จำนวนผู้ใช้บริการ", "How many people?")}</h2></div>
         <div class="stepper" role="group" aria-label="${P("จำนวนคน", "Number of people")}">
@@ -653,13 +660,13 @@ ${promoBar()}<main id="main">${main}</main>
         <div><dt>${P("เวลา", "Time")}</dt><dd>${BK.hm || "–"}</dd></div>
         <div><dt>${P("ราคา", "Price")}</dt><dd>${rate.promo ? `<s class="was">${baht(BK.people * Number(C.price))}</s> ` : ""}${priceLine(BK.people, BK.day, BK.hm)}</dd></div>
       </dl>
-      <div class="sum-total"><span>${P("ยอดที่ต้องโอน", "To pay")}${rate.promo ? `<small class="sum-promo">${esc(P(rate.promo.th, rate.promo.en))}</small>` : ""}</span><b>${rate.promo ? `<s class="was">${baht(BK.people * Number(C.price))}</s>` : ""}${baht(total)}</b></div>
+      <div class="sum-total"><span>${P("ยอดที่ต้องโอน", "To pay")}${rate.promo ? `<small class="sum-promo">${esc(P(rate.promo.th, rate.promo.en))}</small>` : ""}</span><b>${rate.promo || wasOn() ? `<s class="was">${baht(BK.people * wasP())}</s>` : ""}${baht(total)}</b></div>
       <button class="btn btn--primary btn--block submit-desktop" type="submit"${R.busy ? " disabled" : ""}>${P("จองและไปหน้าชำระเงิน", "Book and pay")}</button>
       <p class="paynote">${ICON.info}<span>${P(`ขั้นต่อไปจะได้ QR พร้อมเพย์ โอนแล้วแนบสลิปภายใน ${C.hold_min || 15} นาที ระบบกันที่ไว้ให้ระหว่างนี้`, `Next you'll get a PromptPay QR. Pay and attach the slip within ${C.hold_min || 15} minutes; we hold your places meanwhile.`)}</span></p>
     </div></aside>
   </form>
 </div></section>`;
-    return pubLayout(main, { paybar: true, after: `<div class="paybar"><div class="tot"><small>${BK.people} ${P("คน", "people")}${BK.hm ? " · " + BK.hm : ""}${rate.promo ? " · " + esc(P(rate.promo.th, rate.promo.en)) : ""}</small><b>${rate.promo ? `<s class="was">${baht(BK.people * Number(C.price))}</s>` : ""}${baht(total)}</b></div><button class="btn btn--primary" type="submit" form="book"${R.busy ? " disabled" : ""}>${P("จองและชำระเงิน", "Book and pay")}</button></div>` });
+    return pubLayout(main, { paybar: true, after: `<div class="paybar"><div class="tot"><small>${BK.people} ${P("คน", "people")}${BK.hm ? " · " + BK.hm : ""}${rate.promo ? " · " + esc(P(rate.promo.th, rate.promo.en)) : ""}</small><b>${rate.promo || wasOn() ? `<s class="was">${baht(BK.people * wasP())}</s>` : ""}${baht(total)}</b></div><button class="btn btn--primary" type="submit" form="book"${R.busy ? " disabled" : ""}>${P("จองและชำระเงิน", "Book and pay")}</button></div>` });
   }
   function bindBook() {
     $$("[data-pp]").forEach((b) => b.addEventListener("click", () => { BK.people += Number(b.dataset.pp); BK.err = ""; render(); }));
