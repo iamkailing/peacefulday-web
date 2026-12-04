@@ -1234,7 +1234,7 @@ ${promoBar()}<main id="main">${main}</main>
 
   async function viewDashboard() {
     const d = today();
-    const [ov, day] = await Promise.all([rpc("staff_overview", { p_day: d }, true), rpc("staff_day", { p_day: d }, true)]);
+    const [ov, day, web] = await Promise.all([rpc("staff_overview", { p_day: d }, true), rpc("staff_day", { p_day: d }, true), rpc("staff_web_bookings", { p_day: d }, true).catch(() => null)]);
     const days = ov.days, t = days[days.length - 1], lw = days[days.length - 8] || {};
     const kpi = (label, cur, prev, f, note, invert) => {
       let delta = "";
@@ -1253,10 +1253,17 @@ ${promoBar()}<main id="main">${main}</main>
     ${kpi("ยังไม่ชำระ (วันนี้)", ov.due_today, null, n, "การจอง")}
   </div>
   ${ov.slips ? `<div class="alert alert--warn" role="status" style="margin-top:14px"><p>มีสลิปรอตรวจ <b>${ov.slips}</b> รายการ · <a href="#queue" data-go="queue" data-qtabgo="slips">ไปตรวจสลิป</a></p></div>` : ""}
+  ${web ? webTodayCard(web) : ""}
   <div class="grid grid-21" style="margin-top:14px">
     <section class="card"><div class="card-head"><h2>รอบของวันนี้</h2></div>${sessionsTable(day)}</section>
     <section class="card"><h2>รับเงิน 14 วันล่าสุด</h2><ul class="hb">${days.slice().reverse().map((x) => `<li><span class="hb-label">${esc(dShort(x.day, "th-TH"))}</span><span class="hb-track"><i style="width:${((x.revenue / max) * 100).toFixed(1)}%"></i></span><span class="hb-val">${baht(x.revenue)}</span></li>`).join("")}</ul></section>
   </div>`);
+  }
+  // today's web bookings: how many, and each one's slip (open the booking to see the slip and confirm it)
+  function webTodayCard(list) {
+    const slips = list.filter((b) => b.slip_at).length;
+    return `<section class="card" style="margin-top:14px"><div class="card-head"><h2>จองผ่านเว็บวันนี้ ${list.length} รายการ <span class="muted" style="font-weight:400;font-size:.9rem">มีสลิป ${slips} รายการ</span></h2></div>
+    ${list.length ? `<div class="table-wrap"><table><thead><tr><th>จองเมื่อ</th><th>ลูกค้า</th><th>รอบ</th><th class="num">คน</th><th class="num">ยอด</th><th>เงิน</th><th>สลิป</th></tr></thead><tbody>${list.map((b) => `<tr><td class="nowrap">${esc(new Date(b.created_at).toLocaleTimeString("th-TH", { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Bangkok" }))}</td><td><a class="name" href="#abooking" data-aref="${esc(b.ref)}">${esc(b.name)}</a><span class="sub">${esc(b.ref)}</span></td><td class="nowrap">${esc(dShort(b.day, "th-TH"))}<span class="sub">${esc(b.hm)}</span></td><td class="num">${b.people}</td><td class="num">${baht(b.total)}</td><td>${badge(PAY, b.pay)}</td><td>${b.slip_at ? `<a class="btn btn--small" href="#abooking" data-aref="${esc(b.ref)}">ดูสลิป</a>` : '<span class="muted">ยังไม่มี</span>'}</td></tr>`).join("")}</tbody></table></div>` : `<p class="empty">วันนี้ยังไม่มีการจองผ่านเว็บ</p>`}</section>`;
   }
   function sessionsTable(day) {
     if (day.closed) return `<p class="empty">วันนี้ปิดร้าน</p>`;
