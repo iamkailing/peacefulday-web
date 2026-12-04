@@ -1382,6 +1382,7 @@ ${promoBar()}<main id="main">${main}</main>
     return `<section class="card slip-card"><h2>สลิปโอนเงิน</h2><p class="muted small">ส่งเมื่อ ${esc(dt(slip.at))} · ยอดที่ต้องได้ <b>${baht(b.total)}</b></p>${slip.result ? `<p class="small">ระบบตรวจอัตโนมัติ: ${esc(slip.result)}</p>` : ""}
       ${slip.slip_ref ? `<p class="small muted">เลขอ้างอิงในสลิป ${esc(slip.slip_ref)}${slip.amount != null ? " · ยอดในสลิป " + baht(slip.amount) : ""}</p>` : b.pay === "review" ? `<p class="small"><b>${slip.checking ? "ระบบกำลังตรวจสลิปนี้อยู่" : "ระบบอ่านเลขอ้างอิงในสลิปไม่ได้"}</b> ถ้าจะยืนยันเอง ดูในแอปธนาคารว่าเงินเข้าจริง และไม่ใช่สลิปที่เคยใช้แล้ว</p>` : ""}
       <a href="${esc(slip.data)}" target="_blank" rel="noopener" class="slip-img"><img src="${esc(slip.data)}" alt="สลิปโอนเงินของ ${esc(b.name)}"></a>
+      <div class="btn-row" style="margin-top:8px"><a class="btn btn--small" href="${esc(slip.data)}" download="สลิป_${esc(b.ref)}.jpg">บันทึกรูปสลิป</a></div>
       ${b.pay === "review" ? `<div class="btn-row" style="margin-top:10px"><button class="btn btn--primary" type="button" data-slipok="${esc(b.ref)}">ยอดถูกต้อง ยืนยันรับโอน</button><button class="btn btn--small btn--danger" type="button" data-slipno="${esc(b.ref)}" data-confirm="กดอีกครั้ง: ยกเลิกการจองนี้">สลิปไม่ถูกต้อง ยกเลิกคิว</button></div><p class="muted small">เช็คในแอปธนาคารว่าเงินเข้าจริงก่อนกดยืนยัน</p>` : ""}</section>`;
   }
   function bindSlipButtons() {
